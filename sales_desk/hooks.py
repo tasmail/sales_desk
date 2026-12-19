@@ -8,3 +8,8 @@ app_email = "foss@foss.ua"
 app_license = "AGPL-3.0-or-later"
 
 required_apps = ["erpnext"]
+
+# Once, on install: the stock Selling workspace is hidden from users without the System Manager role (shown again on
+# uninstall), and the standard list and print settings are applied where the site has none of its own.
+after_install = "sales_desk.setup.install.after_install"
+before_uninstall = "sales_desk.setup.install.before_uninstall"

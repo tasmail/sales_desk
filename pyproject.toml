@@ -34,6 +34,7 @@ branch = true
 # tests cover, and run in the integration job of CI.
 omit = [
 	"sales_desk/hooks.py",
+	"sales_desk/setup/install.py",
 ]
 
 [tool.coverage.report]
