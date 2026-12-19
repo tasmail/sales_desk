@@ -14,8 +14,12 @@ required_apps = ["erpnext"]
 after_install = "sales_desk.setup.install.after_install"
 before_uninstall = "sales_desk.setup.install.before_uninstall"
 
-# The catalog dialog: a "Catalog" button on the item table of the four sales documents.
+# The catalog dialog (a "Catalog" button on the item table) and the simplified form with the summary card of a
+# submitted Sales Order, on the four sales documents.
 doctype_js = {
-	doctype: "public/js/catalog.js"
+	doctype: ["public/js/catalog.js", "public/js/simple_form.js"]
 	for doctype in ("Quotation", "Sales Order", "Delivery Note", "Sales Invoice")
 }
+
+# The key fields of the simplified form reach the browser with the session.
+boot_session = "sales_desk.simple_form.boot_session"

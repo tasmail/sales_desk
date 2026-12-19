@@ -27,6 +27,8 @@ jobs:
       - run: ruff check .
       - run: ruff format --check .
       - run: pytest --cov --cov-report=term-missing
+      # The rules of the browser script, without Frappe (Node from the runner image).
+      - run: node --test tests/js/*.test.js
 
   # The files that import Frappe run here on a real bench with ERPNext, MariaDB and Redis. The passwords below belong to
   # throwaway service containers of this job and protect nothing.
@@ -94,5 +96,6 @@ jobs:
           SD_SITE: test_site
           SD_SITES_PATH: /home/runner/frappe-bench/sites
         run: |
+          (cd .. && bench --site test_site execute frappe.defaults.set_user_default --kwargs "{'key': 'sales_desk_full_form', 'value': 1, 'user': 'Administrator'}")
           (cd .. && bench --site test_site uninstall-app sales_desk --yes --no-backup)
           ../env/bin/python -m pytest ../apps/sales_desk/tests/uninstalled -v

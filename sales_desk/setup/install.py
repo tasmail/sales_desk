@@ -1,6 +1,7 @@
-"""Install and uninstall steps: the stock Selling workspace per role and the standard settings.
+"""Install and uninstall steps: the stock Selling workspace per role, the standard settings and, on uninstall, the
+users' choice of the full form.
 
-Both run once, on install: a later `bench migrate` re-applies neither, so a site owner's "Reset to Defaults" in
+The first two run once, on install: a later `bench migrate` re-applies neither, so a site owner's "Reset to Defaults" in
 Customize Form or a role change on the stock workspace stays. The app's own workspace is a standard file of the module
 "Sales Desk": `bench migrate` syncs it, and the uninstall removes it together with every Property Setter of that module.
 """
@@ -8,6 +9,7 @@ Customize Form or a role change on the stock workspace stays. The app's own work
 import frappe
 
 from sales_desk.settings import MODULE, STOCK_WORKSPACE, STOCK_WORKSPACE_ROLE, missing, wanted
+from sales_desk.simple_form import FULL_FORM_KEY
 
 
 def after_install():
@@ -17,6 +19,8 @@ def after_install():
 
 def before_uninstall():
 	restore_stock_workspace()
+	# The users' choice of the full form is a user default of this app; nothing else reads it.
+	frappe.db.delete("DefaultValue", {"defkey": FULL_FORM_KEY})
 
 
 def hide_stock_workspace():

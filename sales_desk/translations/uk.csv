@@ -10,3 +10,19 @@ No stock,Немає
 Low stock,Мало
 Enough stock,Достатньо
 "Free {0}, reserved {1}, total {2}","Вільно {0}, у резерві {1}, усього {2}"
+Full form,Повна форма
+Simplified form,Спрощена форма
+Order summary,Підсумок замовлення
+Order total,Сума замовлення
+Payment of the order,Оплата замовлення
+Fully paid,Оплачено повністю
+Partly paid,Оплачено частково
+Not paid yet,Ще не оплачено
+Paid in advance,Передоплата
+Outstanding on invoices,Борг за рахунками
+Goods in the order,Товари в замовленні
+"{0} rows, quantity {1}","Рядків: {0}, кількість: {1}"
+Delivered and billed,Відвантажено й виставлено рахунки
+"Delivered {0}%, billed {1}%","Відвантажено {0}%, у рахунках {1}%"
+Delivery waybill,Накладна доставки
+Not created yet,Ще не створено
