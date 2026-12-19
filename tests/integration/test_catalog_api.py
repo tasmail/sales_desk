@@ -1,5 +1,6 @@
 import frappe
 import pytest
+from frappe.utils import add_days, today
 from frappe.utils.nestedset import get_root_of
 
 from sales_desk.api import get_catalog_items
@@ -18,7 +19,7 @@ def group(name, parent):
 	).name
 
 
-def item(code, item_group, is_stock_item=1, barcode=None):
+def item(code, item_group, is_stock_item=1, barcode=None, end_of_life=None):
 	insert(
 		{
 			"doctype": "Item",
@@ -29,13 +30,15 @@ def item(code, item_group, is_stock_item=1, barcode=None):
 			"is_stock_item": is_stock_item,
 			"is_sales_item": 1,
 			"barcodes": [{"barcode": barcode}] if barcode else [],
+			**({"end_of_life": end_of_life} if end_of_life else {}),
 		}
 	)
 
 
 @pytest.fixture
 def data():
-	"""Two warehouses, a group with a subgroup and items with stock, without stock and without a stock record."""
+	"""Two warehouses, a group with a subgroup and items with stock, without stock, without a stock record and past
+	their end of life."""
 	company = frappe.get_all("Company", pluck="name", limit=1)[0]
 	currency = frappe.get_cached_value("Company", company, "default_currency")
 	a, b = (
@@ -48,6 +51,7 @@ def data():
 	item("SD Catalog 2", GROUP, barcode="SDCAT0002")
 	item("SD Catalog Service", GROUP, is_stock_item=0)
 	item("SD Catalog Other", other)
+	item("SD Catalog Ended", GROUP, end_of_life=add_days(today(), -1))
 	insert(
 		{"doctype": "Bin", "item_code": "SD Catalog 1", "warehouse": a, "actual_qty": 5, "reserved_qty": 2}
 	)
@@ -56,7 +60,17 @@ def data():
 	insert({"doctype": "Price List", "price_list_name": PRICES, "selling": 1, "currency": currency})
 	for code, rate in (("SD Catalog 1", 100), ("SD Catalog Service", 50)):
 		insert({"doctype": "Item Price", "price_list": PRICES, "item_code": code, "price_list_rate": rate})
-	return frappe._dict(a=a, b=b, currency=currency)
+	insert(  # expired: not shown
+		{
+			"doctype": "Item Price",
+			"price_list": PRICES,
+			"item_code": "SD Catalog 2",
+			"price_list_rate": 70,
+			"valid_from": add_days(today(), -30),
+			"valid_upto": add_days(today(), -1),
+		}
+	)
+	return frappe._dict(company=company, a=a, b=b, currency=currency)
 
 
 def by_code(rows):
@@ -118,3 +132,53 @@ def test_a_sales_user_sees_prices_and_only_the_stock_of_permitted_warehouses(dat
 	assert (rows["SD Catalog 1"]["total"], rows["SD Catalog 1"]["price"]) == (5, 100)
 	with pytest.raises(frappe.PermissionError):
 		get_catalog_items(item_group=GROUP, warehouse=data.b)
+
+
+def test_all_warehouses_means_the_enabled_warehouses_of_the_company(data):
+	country = frappe.get_cached_value("Company", data.company, "country")
+	other = insert(
+		{
+			"doctype": "Company",
+			"company_name": "SD Catalog Other Company",
+			"abbr": "SDCOC",
+			"default_currency": data.currency,
+			"country": country,
+		}
+	).name
+	elsewhere = insert({"doctype": "Warehouse", "warehouse_name": "SD Catalog C", "company": other}).name
+	insert({"doctype": "Bin", "item_code": "SD Catalog 1", "warehouse": elsewhere, "actual_qty": 10})
+	disabled = insert(
+		{"doctype": "Warehouse", "warehouse_name": "SD Catalog D", "company": data.company, "disabled": 1}
+	).name
+	insert({"doctype": "Bin", "item_code": "SD Catalog 1", "warehouse": disabled, "actual_qty": 20})
+
+	def total(**kwargs):
+		return by_code(get_catalog_items(txt="SD Catalog 1", **kwargs))["SD Catalog 1"]["total"]
+
+	assert total(company=data.company) == 8
+	assert total(company=other) == 10
+	assert total() == 18  # no company given: every enabled warehouse the user may see
+
+
+def test_only_an_enabled_selling_price_list_is_accepted(data):
+	insert(
+		{
+			"doctype": "Price List",
+			"price_list_name": "SD Catalog Buying",
+			"buying": 1,
+			"selling": 0,
+			"currency": data.currency,
+		}
+	)
+	insert(
+		{
+			"doctype": "Price List",
+			"price_list_name": "SD Catalog Off",
+			"selling": 1,
+			"enabled": 0,
+			"currency": data.currency,
+		}
+	)
+	for price_list in ("SD Catalog Buying", "SD Catalog Off"):
+		with pytest.raises(frappe.ValidationError):
+			get_catalog_items(item_group=GROUP, price_list=price_list)

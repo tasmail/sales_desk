@@ -5,6 +5,7 @@
 """
 
 from collections import namedtuple
+from datetime import date
 
 PAGE_LENGTH = 20
 MAX_PAGE_LENGTH = 100
@@ -42,9 +43,9 @@ def stock_state(stock, safety_stock=0):
 
 
 def best_price(prices, uom, today):
-	"""The price for the item's stock unit, as the stock price lookup picks it: valid today, for this unit or for any
-	unit, the latest `valid_from` first. `prices` are `Item Price` rows of one item and one price list without a
-	customer, supplier or batch."""
+	"""The price for `uom` (the unit the document row gets), as the stock price lookup picks it: valid today, for this
+	unit or for no unit, the newest `valid_from` first, then the one for this unit. `prices` are `Item Price` rows of
+	one item and one price list without a customer, supplier or batch."""
 	valid = [
 		p
 		for p in prices
@@ -54,13 +55,13 @@ def best_price(prices, uom, today):
 	]
 	if not valid:
 		return None
-	return max(
-		valid, key=lambda p: ((p.get("uom") or "") == uom, bool(p.get("valid_from")), p.get("valid_from"))
-	)
+	return max(valid, key=lambda p: (p.get("valid_from") or date.min, (p.get("uom") or "") == uom))
 
 
 def rows(items, bins, prices, today):
-	"""One row per item, in the order of `items`: the price (or None) and, for a stock item, its stock and state."""
+	"""One row per item, in the order of `items`: the price (or None) looked up for the unit the document row gets (the
+	sales unit, else the stock unit) with the unit it is for and, for a stock item, its stock in the stock unit and
+	its state."""
 	stock = stock_by_item(bins)
 	prices_by_item = {}
 	for price in prices:
@@ -68,13 +69,15 @@ def rows(items, bins, prices, today):
 
 	result = []
 	for item in items:
-		price = best_price(prices_by_item.get(item["item_code"], []), item["stock_uom"], today)
+		uom = item.get("sales_uom") or item["stock_uom"]
+		price = best_price(prices_by_item.get(item["item_code"], []), uom, today)
 		row = {
 			"item_code": item["item_code"],
 			"item_name": item["item_name"],
 			"stock_uom": item["stock_uom"],
-			"image": item.get("image"),
 			"price": price["price_list_rate"] if price else None,
+			# A price without a unit is per stock unit (the document converts it to the row's unit).
+			"price_uom": (price.get("uom") or item["stock_uom"]) if price else None,
 			"currency": price["currency"] if price else None,
 			"is_stock_item": bool(item["is_stock_item"]),
 		}

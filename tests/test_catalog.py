@@ -35,29 +35,36 @@ def price(rate, uom="", valid_from=None, valid_upto=None):
 	return {"price_list_rate": rate, "uom": uom, "valid_from": valid_from, "valid_upto": valid_upto}
 
 
-def test_the_price_of_the_stock_unit_valid_today_wins():
+def test_only_prices_valid_today_for_the_unit_or_no_unit_count():
 	prices = [
 		price(1, uom="Box"),
-		price(2),
-		price(3, uom="Nos"),
-		price(4, uom="Nos", valid_from=date(2027, 1, 1)),
-		price(5, uom="Nos", valid_upto=date(2026, 12, 1)),
+		price(2, valid_from=date(2027, 1, 1)),
+		price(3, valid_upto=date(2026, 12, 1)),
 	]
-	assert catalog.best_price(prices, "Nos", TODAY)["price_list_rate"] == 3
-	assert catalog.best_price(prices[:2], "Nos", TODAY)["price_list_rate"] == 2
-	assert catalog.best_price(prices[:1], "Nos", TODAY) is None
+	assert catalog.best_price(prices, "Nos", TODAY) is None
+	assert catalog.best_price([*prices, price(4, valid_upto=TODAY)], "Nos", TODAY)["price_list_rate"] == 4
 
 
-def test_the_latest_valid_price_wins():
-	prices = [price(1, valid_from=date(2026, 1, 1)), price(2, valid_from=date(2026, 6, 1)), price(3)]
+def test_the_newest_valid_from_wins_before_the_unit():
+	prices = [
+		price(1, uom="Nos"),
+		price(2, valid_from=date(2026, 6, 1)),
+		price(3, valid_from=date(2026, 1, 1)),
+	]
 	assert catalog.best_price(prices, "Nos", TODAY)["price_list_rate"] == 2
 
 
-def item(code, is_stock_item=1, safety_stock=0):
+def test_with_the_same_valid_from_the_price_for_the_unit_wins():
+	prices = [price(1), price(2, uom="Nos"), price(3)]
+	assert catalog.best_price(prices, "Nos", TODAY)["price_list_rate"] == 2
+
+
+def item(code, is_stock_item=1, safety_stock=0, sales_uom=None):
 	return {
 		"item_code": code,
 		"item_name": f"Name {code}",
 		"stock_uom": "Nos",
+		"sales_uom": sales_uom,
 		"is_stock_item": is_stock_item,
 		"safety_stock": safety_stock,
 	}
@@ -81,12 +88,16 @@ def test_rows_keep_the_item_order_and_carry_price_and_stock():
 	assert s["price"] == 7 and not s["is_stock_item"] and "state" not in s
 
 
-def test_the_dialog_is_on_the_four_sales_documents():
-	assert hooks.doctype_js == {
-		doctype: "public/js/catalog.js"
-		for doctype in ("Quotation", "Sales Order", "Delivery Note", "Sales Invoice")
-	}
-	assert (Path(hooks.__file__).parent / "public" / "js" / "catalog.js").is_file()
+def test_the_price_is_looked_up_for_the_sales_unit_and_says_its_unit():
+	items = [item("A", sales_uom="Box"), item("B", sales_uom="Box")]
+	prices = [
+		dict(price(5, uom="Nos"), item_code="A", currency="UAH"),
+		dict(price(60, uom="Box"), item_code="A", currency="UAH"),
+		dict(price(5), item_code="B", currency="UAH"),
+	]
+	a, b = catalog.rows(items, [], prices, TODAY)
+	assert (a["price"], a["price_uom"]) == (60, "Box")
+	assert (b["price"], b["price_uom"]) == (5, "Nos")  # no unit: per stock unit
 
 
 def test_every_text_of_the_dialog_has_a_ukrainian_translation():

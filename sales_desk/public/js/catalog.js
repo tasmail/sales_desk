@@ -119,6 +119,7 @@ sales_desk.CatalogDialog = class {
 				warehouse: values.warehouse || null,
 				price_list: values.price_list || null,
 				in_stock_only: values.in_stock_only || 0,
+				company: this.frm.doc.company || null,
 				start: this.start,
 				page_length: sales_desk.PAGE_LENGTH,
 			})
@@ -139,7 +140,10 @@ sales_desk.CatalogDialog = class {
 	row_html(item) {
 		const esc = frappe.utils.escape_html;
 		const price =
-			item.price === null ? "" : format_currency(item.price, item.currency || this.frm.doc.currency);
+			item.price === null
+				? ""
+				: `${format_currency(item.price, item.currency || this.frm.doc.currency)}
+					<span class="text-muted small">/ ${esc(__(item.price_uom))}</span>`;
 		let stock = "";
 		if (item.is_stock_item) {
 			const state = sales_desk.STATES[item.state];
@@ -157,7 +161,7 @@ sales_desk.CatalogDialog = class {
 		return `<div class="d-flex flex-wrap align-items-center border-bottom py-2" style="gap: 8px">
 			<div style="flex: 1 1 200px">${name}</div>
 			<div style="flex: 0 0 auto">${stock}</div>
-			<div class="text-right" style="flex: 0 0 90px">${price}</div>
+			<div class="text-right" style="flex: 0 0 120px">${price}</div>
 			<input type="number" min="0" class="form-control input-xs sd-qty" style="width: 80px"
 				placeholder="${__("Qty")}" data-item="${esc(item.item_code)}"
 				value="${this.chosen[item.item_code] || ""}">
@@ -180,6 +184,7 @@ sales_desk.CatalogDialog = class {
 			if (existing) return frappe.model.set_value(existing.doctype, existing.name, "qty", qty);
 			// Fill the empty row of a new document before adding one.
 			const row = rows.find((d) => !d.item_code) || grid.add_new_row();
+			if (!row) return;
 			return frappe.model.set_value(row.doctype, row.name, { item_code: item_code, qty: qty });
 		});
 		if (!steps.length) return;
@@ -199,7 +204,13 @@ if (!sales_desk.catalog_registered) {
 				const grid = frm.fields_dict.items && frm.fields_dict.items.grid;
 				if (!grid) return;
 				const $btn = grid.add_custom_button(__("Catalog"), () => new sales_desk.CatalogDialog(frm));
-				$btn.toggleClass("hidden", frm.doc.docstatus !== 0);
+				const can_add =
+					frm.doc.docstatus === 0 &&
+					!frm.doc.is_return &&
+					grid.is_editable() &&
+					!grid.cannot_add_rows &&
+					!(grid.df && grid.df.cannot_add_rows);
+				$btn.toggleClass("hidden", !can_add);
 			},
 		});
 	});
