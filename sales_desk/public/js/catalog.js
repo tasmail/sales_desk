@@ -109,11 +109,9 @@ sales_desk.CatalogDialog = class {
 	}
 
 	load(reset) {
-		if (reset) {
-			this.start = 0;
-			this.$results.empty();
-		}
+		if (reset) this.start = 0;
 		const values = this.dialog.get_values(true);
+		const request = (this.request = (this.request || 0) + 1);
 		frappe
 			.xcall("sales_desk.api.get_catalog_items", {
 				txt: values.txt || "",
@@ -125,6 +123,8 @@ sales_desk.CatalogDialog = class {
 				page_length: sales_desk.PAGE_LENGTH,
 			})
 			.then((items) => {
+				if (request !== this.request) return; // a newer search or filter has been asked for
+				if (reset) this.$results.empty();
 				if (reset && !items.length) {
 					this.$results.html(
 						`<p class="text-muted">${__("No items found. Change the search or the filters.")}</p>`
