@@ -17,8 +17,7 @@ def test_every_key_field_is_a_visible_field_of_its_document():
 def test_the_session_carries_the_key_fields():
 	assert "sales_desk.simple_form.boot_session" in frappe.get_hooks("boot_session")
 	bootinfo = frappe._dict()
-	for method in frappe.get_hooks("boot_session"):
-		frappe.get_attr(method)(bootinfo)
+	frappe.get_attr("sales_desk.simple_form.boot_session")(bootinfo)
 	assert bootinfo.sales_desk["key_fields"] == KEY_FIELDS
 
 
