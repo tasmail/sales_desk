@@ -1,0 +1,41 @@
+[project]
+name = "sales_desk"
+authors = [{ name = "Andrii Tkachenko", email = "foss@foss.ua" }]
+description = "Sales Desk: a simpler way to work with quotations, orders, delivery notes and invoices in ERPNext v15"
+requires-python = ">=3.10"
+readme = "README.md"
+license = { file = "LICENSE" }
+dynamic = ["version"]
+dependencies = []
+
+[build-system]
+requires = ["flit_core >=3.4,<4"]
+build-backend = "flit_core.buildapi"
+
+# Declared for bench, not as a pip dependency: pip could resolve the wrong `frappe` package from PyPI.
+[tool.bench.frappe-dependencies]
+frappe = ">=15.0.0,<16.0.0"
+
+[tool.ruff]
+line-length = 110
+target-version = "py310"
+
+[tool.ruff.format]
+indent-style = "tab"
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+pythonpath = ["."]
+
+[tool.coverage.run]
+source = ["sales_desk"]
+branch = true
+# These files import Frappe at module level, so they need a bench: they are thin wrappers around the logic that the unit
+# tests cover, and run in the integration job of CI.
+omit = [
+	"sales_desk/hooks.py",
+]
+
+[tool.coverage.report]
+fail_under = 90
+show_missing = true
