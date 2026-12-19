@@ -88,3 +88,11 @@ jobs:
           SD_SITE: test_site
           SD_SITES_PATH: /home/runner/frappe-bench/sites
         run: ../env/bin/python -m pytest ../apps/sales_desk/tests/integration -v
+      - name: Uninstall and check that nothing is left
+        working-directory: /home/runner/frappe-bench/sites
+        env:
+          SD_SITE: test_site
+          SD_SITES_PATH: /home/runner/frappe-bench/sites
+        run: |
+          (cd .. && bench --site test_site uninstall-app sales_desk --yes --no-backup)
+          ../env/bin/python -m pytest ../apps/sales_desk/tests/uninstalled -v
