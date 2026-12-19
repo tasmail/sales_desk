@@ -20,6 +20,12 @@ document of its own and changes no standard flow.
 - **Ukrainian print formats by default**, when the `ua_documents` app is installed: the invoice for payment for Sales
   Invoice, the invoice for payment for an order for Sales Order and the delivery note («видаткова накладна») for
   Delivery Note.
+- **A catalog for choosing goods** on quotations, sales orders, delivery notes and sales invoices: the "Catalog"
+  button under the item table opens a window with search by name, code or barcode, the item group tree, a price list
+  and an "In stock only" switch. It opens with the warehouse of the document (or all warehouses) and shows for every
+  item its price and its stock: "No stock", "Low stock" (free stock at or below the item's safety stock) or "Enough
+  stock", with the free, reserved and total quantity. Enter quantities and press "Add to document". Each user sees
+  only the items, warehouses and price lists the user may see.
 
 Each list and print setting is applied once, on install, and only where the site has no setting of its own for it, so
 a choice made in Customize Form is never overwritten; it can be changed or reset there, and a later update does not

@@ -33,6 +33,7 @@ branch = true
 # These files import Frappe at module level, so they need a bench: they are thin wrappers around the logic that the unit
 # tests cover, and run in the integration job of CI.
 omit = [
+	"sales_desk/api.py",
 	"sales_desk/hooks.py",
 	"sales_desk/setup/install.py",
 ]
