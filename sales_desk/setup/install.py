@@ -1,7 +1,8 @@
-"""Install, migrate and uninstall steps: the stock Selling workspace per role and the standard settings.
+"""Install and uninstall steps: the stock Selling workspace per role and the standard settings.
 
-The app's own workspace is a standard file of the module "Sales Desk": `bench migrate` syncs it, and the uninstall
-removes it together with every Property Setter of that module.
+Both run once, on install: a later `bench migrate` re-applies neither, so a site owner's "Reset to Defaults" in
+Customize Form or a role change on the stock workspace stays. The app's own workspace is a standard file of the module
+"Sales Desk": `bench migrate` syncs it, and the uninstall removes it together with every Property Setter of that module.
 """
 
 import frappe
@@ -14,34 +15,46 @@ def after_install():
 	apply_settings()
 
 
-def after_migrate():
-	apply_settings()
-
-
 def before_uninstall():
 	restore_stock_workspace()
 
 
 def hide_stock_workspace():
-	"""Only the role keeps seeing the stock workspace; a site that already set roles on it keeps its own."""
-	if not frappe.db.exists("Workspace", STOCK_WORKSPACE):
+	"""Only the role keeps seeing the stock workspace; a site that already set roles on it keeps its own.
+
+	The role row is written directly, not through `Workspace.save`, which in developer mode would export the stock
+	workspace into the ERPNext source."""
+	if not frappe.db.exists("Workspace", STOCK_WORKSPACE) or stock_workspace_roles():
 		return
-	workspace = frappe.get_doc("Workspace", STOCK_WORKSPACE)
-	if workspace.roles:
-		return
-	workspace.append("roles", {"role": STOCK_WORKSPACE_ROLE})
-	workspace.save(ignore_permissions=True)
+	frappe.get_doc(
+		{
+			"doctype": "Has Role",
+			"parenttype": "Workspace",
+			"parentfield": "roles",
+			"parent": STOCK_WORKSPACE,
+			"role": STOCK_WORKSPACE_ROLE,
+			"idx": 1,
+		}
+	).db_insert()
+	frappe.clear_cache()
 
 
 def restore_stock_workspace():
 	"""Undo `hide_stock_workspace` when its role is still the only one; a site's own roles stay."""
-	if not frappe.db.exists("Workspace", STOCK_WORKSPACE):
+	if stock_workspace_roles() != [STOCK_WORKSPACE_ROLE]:
 		return
-	workspace = frappe.get_doc("Workspace", STOCK_WORKSPACE)
-	if [row.role for row in workspace.roles] != [STOCK_WORKSPACE_ROLE]:
-		return
-	workspace.roles = []
-	workspace.save(ignore_permissions=True)
+	frappe.db.delete("Has Role", {"parenttype": "Workspace", "parent": STOCK_WORKSPACE})
+	frappe.clear_cache()
+
+
+def stock_workspace_roles():
+	return frappe.get_all(
+		"Has Role",
+		filters={"parenttype": "Workspace", "parent": STOCK_WORKSPACE},
+		parent_doctype="Workspace",
+		pluck="role",
+		order_by="idx",
+	)
 
 
 def apply_settings():

@@ -57,6 +57,12 @@ def test_the_payment_entry_list_settings_are_applied():
 		assert ours(setting.doctype, setting.property)
 
 
+def test_a_migrate_does_not_bring_back_a_reset_setting():
+	frappe.db.delete("Property Setter", {"doc_type": "Payment Entry", "module": MODULE})
+	assert not frappe.get_hooks("after_migrate", app_name="sales_desk")
+	assert not ours("Payment Entry", "in_list_view")
+
+
 def test_a_site_setting_is_not_overwritten():
 	frappe.db.delete("Property Setter", {"doc_type": "Payment Entry", "field_name": "paid_to"})
 	frappe.make_property_setter(

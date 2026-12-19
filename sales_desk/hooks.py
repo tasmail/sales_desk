@@ -9,8 +9,7 @@ app_license = "AGPL-3.0-or-later"
 
 required_apps = ["erpnext"]
 
-# The stock Selling workspace is hidden from users without the System Manager role on install (and shown again on
-# uninstall); the standard list and print settings are applied where the site has none of its own.
+# Once, on install: the stock Selling workspace is hidden from users without the System Manager role (shown again on
+# uninstall), and the standard list and print settings are applied where the site has none of its own.
 after_install = "sales_desk.setup.install.after_install"
-after_migrate = "sales_desk.setup.install.after_migrate"
 before_uninstall = "sales_desk.setup.install.before_uninstall"

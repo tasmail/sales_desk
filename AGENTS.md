@@ -23,7 +23,9 @@ Nothing is pushed to `main`; check a PR with `gh pr view <n> --json state,headRe
 
 - **English everywhere** in the repository. No AI attribution, no `Co-Authored-By`, no session links, no model names.
 - **Never overwrite a site owner's choice.** A setting the app ships is applied only where the site has none of its own,
-  and the site owner can change or reset it in the standard screens.
+  and the site owner can change or reset it in the standard screens. Settings are applied once, in `after_install`, never
+  in `after_migrate` (that would undo a "Reset to Defaults"); so a print default for `ua_documents` installed later
+  is not applied automatically.
 - Customer texts carry no technical detail. **Do not claim what is not true** in the README or any text.
 
 ## Code conventions
