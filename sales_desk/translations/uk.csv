@@ -1,1 +1,12 @@
 Sales Desk,Продажі
+Catalog,Каталог
+"Name, code or barcode","Назва, код або штрихкод"
+All warehouses,Усі склади
+In stock only,Лише в наявності
+Add to document,Додати в документ
+Add to document ({0}),Додати в документ ({0})
+No items found. Change the search or the filters.,Товарів не знайдено. Змініть пошук або фільтри.
+No stock,Немає
+Low stock,Мало
+Enough stock,Достатньо
+"Free {0}, reserved {1}, total {2}","Вільно {0}, у резерві {1}, усього {2}"

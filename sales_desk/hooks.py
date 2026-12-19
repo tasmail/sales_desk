@@ -13,3 +13,9 @@ required_apps = ["erpnext"]
 # uninstall), and the standard list and print settings are applied where the site has none of its own.
 after_install = "sales_desk.setup.install.after_install"
 before_uninstall = "sales_desk.setup.install.before_uninstall"
+
+# The catalog dialog: a "Catalog" button on the item table of the four sales documents.
+doctype_js = {
+	doctype: "public/js/catalog.js"
+	for doctype in ("Quotation", "Sales Order", "Delivery Note", "Sales Invoice")
+}

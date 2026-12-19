@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- A catalog window on the item table of quotations, sales orders, delivery notes and sales invoices: search, item
+  group tree, price list, stock per warehouse and "In stock only".
 - The compact "Sales Desk" workspace; the standard Selling workspace is shown only to the System Manager role.
 - Payment Entry list: the accounts in the list and the reference number as a filter.
 - The Ukrainian print formats of `ua_documents` become the default of Sales Invoice, Sales Order and Delivery Note
