@@ -33,12 +33,17 @@ document of its own and changes no standard flow.
 - **A simplified form** of quotations, sales orders, delivery notes and sales invoices, on by default for every user.
   It shows the customer, the warehouse, the items, the taxes and delivery and the totals (on a POS invoice also its
   payments) and hides the other sections and tabs. A section with a mandatory field that is still empty is always
-  shown. The "Full form" button shows the standard form and is remembered for the user; "Simplified form" goes back.
+  shown, and so is a section with a field added by another app or by the site (such as the Nova Poshta delivery
+  fields). The "Full form" button shows the standard form and is remembered for the user; "Simplified form" goes
+  back. Users who already worked with these documents also see the simplified form after the update, until they
+  click "Full form".
 - **An order summary** on a submitted sales order in the simplified form: the order total, the payment ("Fully
   paid", "Partly paid" or "Not paid yet", from the advance and the invoices of the order), the advance, what is still
   outstanding on its invoices, the number of rows and the quantity, how much is delivered and billed and, when the
   Nova Poshta Delivery app is installed, the waybill with a link to its shipment. An invoice that covers several orders
-  is counted in full for each of them.
+  is counted in full for each of them, and only the first 500 invoices of an order are read. An order with a credit
+  note is never shown as fully paid. The payment and what is outstanding are shown only to users who may read sales
+  invoices, and only when the order, its customer account and its invoices are in one currency.
 
 Each list and print setting is applied once, on install, and only where the site has no setting of its own for it, so
 a choice made in Customize Form is never overwritten; it can be changed or reset there, and a later update does not

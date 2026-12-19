@@ -17,6 +17,15 @@ test("a section is shown only with a key field", () => {
 	assert.deepEqual(hidden_sections(sections, KEY, doc), [false, true, false, true]);
 });
 
+test("a section with a custom field of another app stays", () => {
+	// Such as the delivery block another app adds to the order, in a section without a key field.
+	const sections = [
+		section({ fieldname: "np_section", is_custom_field: 1 }, { fieldname: "np_city", is_custom_field: 1 }),
+		section({ fieldname: "incoterm" }),
+	];
+	assert.deepEqual(hidden_sections(sections, KEY, { docstatus: 1 }), [false, true]);
+});
+
 test("a draft keeps a section with an empty mandatory field", () => {
 	const sections = [section({ fieldname: "debit_to", reqd: 1 }), section({ fieldname: "payments", reqd: 1 })];
 	assert.deepEqual(hidden_sections(sections, KEY, { docstatus: 0, payments: [] }), [false, false]);
@@ -51,5 +60,39 @@ test("the amounts of the card", () => {
 		{ grand_total: 0.1, rounded_total: 0, outstanding_amount: 0.1 },
 		{ grand_total: 0.2, rounded_total: 0, outstanding_amount: 0.2 },
 	];
-	assert.deepEqual(payment_state(order, invoices), { state: "partly", total: 100, advance: 20, outstanding: 0.3 });
+	assert.deepEqual(payment_state(order, invoices), {
+		state: "partly",
+		total: 100,
+		advance: 20,
+		outstanding: 0.3,
+		invoiced: true,
+	});
+});
+
+const ORDER = { currency: "UAH", grand_total: 100, rounded_total: 100, advance_paid: 0, per_billed: 100 };
+const INVOICE = { currency: "UAH", grand_total: 100, rounded_total: 100, outstanding_amount: 0 };
+
+test("an overpaid invoice counts as nothing outstanding", () => {
+	const invoices = [
+		{ ...INVOICE, grand_total: 60, rounded_total: 60, outstanding_amount: -10 },
+		{ ...INVOICE, grand_total: 40, rounded_total: 40, outstanding_amount: 10 },
+	];
+	const pay = payment_state(ORDER, invoices);
+	assert.equal(pay.outstanding, 10);
+	assert.equal(pay.state, "partly");
+});
+
+test("an order with a return is never fully paid and the credit note is not summed", () => {
+	const credit_note = { ...INVOICE, is_return: 1, grand_total: -30, rounded_total: -30, outstanding_amount: -30 };
+	const pay = payment_state(ORDER, [INVOICE, credit_note]);
+	assert.equal(pay.state, "partly");
+	assert.equal(pay.outstanding, 0);
+	assert.equal(payment_state({ ...ORDER, advance_paid: 100 }, [credit_note]).state, "partly");
+	assert.equal(payment_state({ ...ORDER, per_billed: 0 }, [credit_note]).state, "unpaid");
+});
+
+test("no payment state when an amount is in another currency", () => {
+	assert.equal(payment_state({ ...ORDER, currency: "USD", party_account_currency: "UAH" }, []), null);
+	assert.equal(payment_state(ORDER, [{ ...INVOICE, currency: "USD", party_account_currency: "UAH" }]), null);
+	assert.equal(payment_state({ ...ORDER, party_account_currency: "UAH" }, [INVOICE]).state, "paid");
 });
