@@ -14,4 +14,3 @@ def test_the_workspace_and_the_settings_are_gone():
 
 def test_the_stock_workspace_is_shown_to_everyone_again():
 	assert not frappe.get_doc("Workspace", STOCK_WORKSPACE).roles
-
