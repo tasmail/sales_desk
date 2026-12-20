@@ -1,8 +1,7 @@
 import frappe
-import pytest
 
-from sales_desk.api import set_full_form
-from sales_desk.simple_form import FULL_FORM_KEY, KEY_FIELDS
+from sales_desk.patches.remove_full_form_choice import execute
+from sales_desk.simple_form import KEY_FIELDS
 
 
 def test_every_key_field_is_a_visible_field_of_its_document():
@@ -38,26 +37,8 @@ def test_the_session_carries_the_key_fields():
 	assert bootinfo.sales_desk["key_fields"] == KEY_FIELDS
 
 
-@pytest.fixture
-def sales_user():
-	email = "sd-simple-form@example.com"
-	if not frappe.db.exists("User", email):
-		user = frappe.get_doc(
-			{"doctype": "User", "email": email, "first_name": "Simple", "send_welcome_email": 0}
-		)
-		user.insert(ignore_permissions=True)
-		user.add_roles("Sales User")
-	frappe.set_user(email)
-	return email
-
-
-def test_the_simplified_view_is_the_default_and_the_choice_is_per_user(sales_user):
-	assert not frappe.defaults.get_user_default(FULL_FORM_KEY)
-	set_full_form(1)
-	assert frappe.defaults.get_user_default(FULL_FORM_KEY) == "1"
-	frappe.set_user("Administrator")
-	assert not frappe.defaults.get_user_default(FULL_FORM_KEY)
-	frappe.set_user(sales_user)
-	set_full_form(0)
-	assert not frappe.defaults.get_user_default(FULL_FORM_KEY)
-	assert not frappe.db.exists("DefaultValue", {"parent": sales_user, "defkey": FULL_FORM_KEY})
+def test_the_patch_removes_the_old_choice_of_the_full_form():
+	frappe.defaults.set_user_default("sales_desk_full_form", 1, "Administrator")
+	assert frappe.db.exists("DefaultValue", {"defkey": "sales_desk_full_form"})
+	execute()
+	assert not frappe.db.exists("DefaultValue", {"defkey": "sales_desk_full_form"})

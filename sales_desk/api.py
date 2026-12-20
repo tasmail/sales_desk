@@ -1,22 +1,10 @@
-"""The read method of the catalog dialog and the user's choice of the full form. The rules live in `sales_desk.catalog`
-and `sales_desk.simple_form`; this file only reads and writes records."""
+"""The read method of the catalog dialog. The rules live in `sales_desk.catalog`; this file only reads records."""
 
 import frappe
 from frappe import _
 from frappe.utils import cint, getdate
 
 from sales_desk import catalog
-from sales_desk.simple_form import FULL_FORM_KEY
-
-
-@frappe.whitelist(methods=["POST"])
-def set_full_form(full=0):
-	"""Remember for the current user whether the sales documents open as the full form (1) or the simplified one (0, the
-	default: the user default is removed)."""
-	if cint(full):
-		frappe.defaults.set_user_default(FULL_FORM_KEY, 1)
-	else:
-		frappe.defaults.clear_user_default(FULL_FORM_KEY)
 
 
 @frappe.whitelist()
