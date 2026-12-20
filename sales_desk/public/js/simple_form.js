@@ -1,8 +1,7 @@
 // Copyright (c) 2026 Andrii Tkachenko. License: AGPL-3.0-or-later.
 // The simplified form of Quotation, Sales Order, Delivery Note and Sales Invoice, and the summary card of a submitted
 // Sales Order. The simplified view shows only the sections with a key field (`sales_desk/simple_form.py`), a custom field
-// or an empty mandatory field, and hides a tab left without a section. "Full form" shows the stock form and remembers the
-// choice for the user; "Simplified form" goes back. The two rules at the top need no Frappe and are tested with node.
+// or an empty mandatory field, and hides a tab left without a section, for every user. The two rules at the top need no Frappe and are tested with node.
 
 (() => {
 	const is_empty = (value) =>
@@ -77,7 +76,6 @@
 	frappe.dom.set_style(`.${HIDE} { display: none !important; }`, "sales-desk-simple-form");
 
 	const config = () => frappe.boot.sales_desk || {};
-	const is_simple = () => !cint(frappe.defaults.get_user_default(config().full_form_key));
 
 	const STATES = {
 		paid: { label: __("Fully paid"), color: "green" },
@@ -88,21 +86,18 @@
 	function apply(frm) {
 		const key_fields = (config().key_fields || {})[frm.doctype];
 		if (!key_fields || !frm.layout) return;
-		const simple = is_simple();
 		const sections = (frm.layout.sections || []).filter((s) => s.wrapper && s.wrapper.hasClass("form-section"));
-		const hidden = simple
-			? hidden_sections(
-					sections.map((s) => ({ fields: s.fields_list.map((f) => f.df) })),
-					key_fields,
-					frm.doc
-			  )
-			: [];
+		const hidden = hidden_sections(
+			sections.map((s) => ({ fields: s.fields_list.map((f) => f.df) })),
+			key_fields,
+			frm.doc
+		);
 		sections.forEach((s, i) => s.wrapper.toggleClass(HIDE, !!hidden[i]));
 
 		const tabs = frm.layout.tabs || [];
 		for (const tab of tabs) {
 			const $sections = tab.wrapper.children(".form-section");
-			const hide = simple && $sections.length > 0 && $sections.not(`.${HIDE}`).length === 0;
+			const hide = $sections.length > 0 && $sections.not(`.${HIDE}`).length === 0;
 			tab.tab_link.toggleClass(HIDE, hide);
 			tab.wrapper.toggleClass(HIDE, hide);
 		}
@@ -116,22 +111,12 @@
 	function show(frm) {
 		if (!(config().key_fields || {})[frm.doctype]) return;
 		apply(frm);
-		const simple = is_simple();
-		frm.remove_custom_button(__("Full form"));
-		frm.remove_custom_button(__("Simplified form"));
-		frm.add_custom_button(simple ? __("Full form") : __("Simplified form"), () => switch_view(frm, simple));
 		show_summary(frm);
-	}
-
-	function switch_view(frm, full) {
-		frappe.defaults.set_user_default_local(config().full_form_key, full ? 1 : 0);
-		frappe.xcall("sales_desk.api.set_full_form", { full: full ? 1 : 0 });
-		show(frm);
 	}
 
 	function show_summary(frm) {
 		frm.dashboard.parent.find(".sd-summary").remove();
-		if (frm.doctype !== "Sales Order" || frm.doc.docstatus !== 1 || !is_simple()) return;
+		if (frm.doctype !== "Sales Order" || frm.doc.docstatus !== 1) return;
 		const name = frm.doc.name;
 		// Without the right to read invoices the payment cannot be judged: the card shows no payment then.
 		const can_read = frappe.model.can_read("Sales Invoice");
@@ -154,7 +139,7 @@
 			  })
 			: Promise.resolve([]);
 		invoices.then((rows) => {
-			if (frm.doc.name !== name || frm.doc.docstatus !== 1 || !is_simple()) return;
+			if (frm.doc.name !== name || frm.doc.docstatus !== 1) return;
 			// One row per invoice: the filter on the item table repeats an invoice for each of its rows.
 			const unique = Object.values(Object.fromEntries((rows || []).map((row) => [row.name, row])));
 			frm.dashboard.parent.find(".sd-summary").remove();

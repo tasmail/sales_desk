@@ -30,13 +30,11 @@ document of its own and changes no standard flow.
   one customer or batch, pricing rules and a variant's price taken from its template are not shown, the document
   still applies them when the item is added. "In stock only" first reads the list of items in stock, which suits
   catalogs of usual size.
-- **A simplified form** of quotations, sales orders, delivery notes and sales invoices, on by default for every user.
+- **A simplified form** of quotations, sales orders, delivery notes and sales invoices, on for every user.
   It shows the customer, the warehouse, the items, the taxes and delivery and the totals (on a POS invoice also its
   payments) and hides the other sections and tabs. A section with a mandatory field that is still empty is always
   shown, and so is a section with a field added by another app or by the site (such as the Nova Poshta delivery
-  fields). The "Full form" button shows the standard form and is remembered for the user; "Simplified form" goes
-  back. Users who already worked with these documents also see the simplified form after the update, until they
-  click "Full form".
+  fields). There is no switch to the standard form.
 - **An order summary** on a submitted sales order in the simplified form: the order total, the payment ("Fully
   paid", "Partly paid" or "Not paid yet", from the advance and the invoices of the order), the advance, what is still
   outstanding on its invoices, the number of rows and the quantity, how much is delivered and billed and, when the

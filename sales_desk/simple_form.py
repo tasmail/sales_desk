@@ -2,11 +2,8 @@
 
 In the simplified view a form shows only the sections that hold one of the key fields below; every other section and
 every tab left without a section is hidden in the browser (`public/js/simple_form.js`). A section with a mandatory field
-that is still empty stays visible. The view is on for every user who has not chosen the full form; the choice is a user
-default under `FULL_FORM_KEY`, set by the "Full form" and "Simplified form" buttons.
+that is still empty stays visible. The view is on for every user; there is no switch to the full form.
 """
-
-FULL_FORM_KEY = "sales_desk_full_form"
 
 # The party, the warehouse of the items, the items, the taxes (with the shipping rule and the delivery fields next to
 # it) and the totals; on a POS invoice also its payments.
@@ -20,4 +17,4 @@ KEY_FIELDS = {
 
 def boot_session(bootinfo):
 	"""The key fields reach the browser with the session, so the form needs no extra call."""
-	bootinfo["sales_desk"] = {"key_fields": KEY_FIELDS, "full_form_key": FULL_FORM_KEY}
+	bootinfo["sales_desk"] = {"key_fields": KEY_FIELDS}

@@ -3,7 +3,6 @@
 import frappe
 
 from sales_desk.settings import MODULE, STOCK_WORKSPACE
-from sales_desk.simple_form import FULL_FORM_KEY
 
 
 def test_the_workspace_and_the_settings_are_gone():
@@ -16,7 +15,3 @@ def test_the_workspace_and_the_settings_are_gone():
 def test_the_stock_workspace_is_shown_to_everyone_again():
 	assert not frappe.get_doc("Workspace", STOCK_WORKSPACE).roles
 
-
-def test_the_users_choice_of_the_full_form_is_gone():
-	# CI stores the choice for Administrator before the uninstall.
-	assert not frappe.db.exists("DefaultValue", {"defkey": FULL_FORM_KEY})
