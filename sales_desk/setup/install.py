@@ -2,13 +2,13 @@
 
 The first two run once, on install: a later `bench migrate` re-applies neither, so a site owner's "Reset to Defaults" in
 Customize Form or a role change on the stock workspace stays. The app's own workspaces, number cards and chart are
-standard files of the module "Sales Desk": `bench migrate` syncs them, and the uninstall removes them together with every
-Property Setter of that module.
+standard files of the module "Sales Desk": `bench migrate` syncs them. The uninstall removes the cards and the chart
+together with every Property Setter of that module, and the workspaces by name.
 """
 
 import frappe
 
-from sales_desk.settings import MODULE, STOCK_WORKSPACE, STOCK_WORKSPACE_ROLE, missing, wanted
+from sales_desk.settings import MODULE, STOCK_WORKSPACE, STOCK_WORKSPACE_ROLE, WORKSPACES, missing, wanted
 
 
 def after_install():
@@ -18,6 +18,7 @@ def after_install():
 
 def before_uninstall():
 	restore_stock_workspace()
+	remove_workspaces()
 
 
 def hide_stock_workspace():
@@ -46,6 +47,12 @@ def restore_stock_workspace():
 		return
 	frappe.db.delete("Has Role", {"parenttype": "Workspace", "parent": STOCK_WORKSPACE})
 	frappe.clear_cache()
+
+
+def remove_workspaces():
+	"""The app's pages have no module (see `WORKSPACES`), so the uninstall of the module does not remove them."""
+	for name in WORKSPACES:
+		frappe.delete_doc("Workspace", name, ignore_permissions=True, ignore_missing=True, force=True)
 
 
 def stock_workspace_roles():

@@ -5,7 +5,7 @@ import json
 
 import frappe
 from frappe.client import get_count
-from frappe.desk.desktop import get_desktop_page
+from frappe.desk.desktop import get_desktop_page, get_workspace_sidebar_items
 from frappe.desk.doctype.dashboard_chart.dashboard_chart import get as get_chart
 from frappe.desk.doctype.number_card.number_card import get_result
 
@@ -25,7 +25,7 @@ def page():
 
 
 def labels(widgets):
-	return [widget["label"] for widget in widgets["items"]]
+	return [widget.get("label") for widget in widgets["items"]]
 
 
 def test_the_cards_and_the_chart_are_installed_and_read_data():
@@ -59,6 +59,8 @@ def test_a_user_sees_only_what_the_user_may_read():
 		}
 	).insert()
 	frappe.set_user(email.name)
+	sidebar = [p["name"] for p in get_workspace_sidebar_items()["pages"]]
+	assert "Sales Desk" in sidebar and "Reference and Reports" in sidebar
 	result = page()
 	assert labels(result["shortcuts"]) == [
 		"New Order",

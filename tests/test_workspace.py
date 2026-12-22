@@ -7,6 +7,7 @@ import re
 from pathlib import Path
 
 import sales_desk
+from sales_desk.settings import WORKSPACES
 
 APP = Path(sales_desk.__file__).parent
 MODULE = APP / "sales_desk"
@@ -42,7 +43,9 @@ def test_both_pages_are_public_and_ours_and_the_child_is_under_the_home():
 	assert CHILD["name"] == CHILD["label"] == CHILD["title"] == "Reference and Reports"
 	assert CHILD["parent_page"] == "Sales Desk" and not HOME["parent_page"]
 	for page in (HOME, CHILD):
-		assert page["module"] == "Sales Desk" and page["public"] == 1 and page["roles"] == []
+		# No module: a page of a module without a DocType is shown to Workspace Managers only.
+		assert page["module"] == "" and page["public"] == 1 and page["roles"] == []
+	assert WORKSPACES == (CHILD["name"], HOME["name"])  # removed by name on uninstall, the child first
 
 
 def test_the_create_shortcuts_open_a_new_document():

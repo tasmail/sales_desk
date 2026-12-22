@@ -3,14 +3,15 @@ workspace is back for everyone."""
 
 import frappe
 
-from sales_desk.settings import MODULE, STOCK_WORKSPACE
+from sales_desk.settings import MODULE, STOCK_WORKSPACE, WORKSPACES
 
 
 def test_the_workspace_and_the_settings_are_gone():
 	assert "sales_desk" not in frappe.get_installed_apps()
 	for doctype in ("Workspace", "Number Card", "Dashboard Chart", "Property Setter"):
 		assert not frappe.get_all(doctype, filters={"module": MODULE}), doctype
-	assert not frappe.db.exists("Workspace", "Sales Desk")
+	for name in WORKSPACES:
+		assert not frappe.db.exists("Workspace", name), name
 	assert not frappe.db.exists("Module Def", MODULE)
 
 
