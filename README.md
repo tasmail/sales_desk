@@ -50,7 +50,8 @@ document of its own and changes no standard flow.
 
 Each list and print setting is applied once, on install, and only where the site has no setting of its own for it, so
 a choice made in Customize Form is never overwritten; it can be changed or reset there, and a later update does not
-bring it back. Because of that, the print defaults are not applied when `ua_documents` is installed after this app:
+bring it back. The new sales list filters reach a site that installed the app before them once, with the update that
+brings them, under the same rule. Because of that, the print defaults are not applied when `ua_documents` is installed after this app:
 choose the default print format in Customize Form then. Uninstalling the app removes the settings it made.
 
 ## Requirements

@@ -59,30 +59,36 @@
 		`<span class="indicator-pill ${STATES[state].color} sd-payment">${STATES[state].label}</span>`;
 
 	// The submitted invoices of each order, every invoice once per order (the filter on the item table repeats an
-	// invoice for each of its rows). null without the right to read invoices: the payment cannot be judged then.
+	// invoice for each of its rows). null without the right to read invoices: the payment cannot be judged then. Sent
+	// as POST: the names of a long list would not fit in the address of a GET request.
 	sales_desk.order_invoices = (orders) => {
 		if (!orders.length || !frappe.model.can_read("Sales Invoice")) return Promise.resolve(null);
-		return frappe.db
-			.get_list("Sales Invoice", {
-				filters: [
-					["Sales Invoice Item", "sales_order", "in", orders],
-					["docstatus", "=", 1],
-				],
-				fields: [
-					"name",
-					"is_return",
-					"currency",
-					"party_account_currency",
-					"grand_total",
-					"rounded_total",
-					"outstanding_amount",
-					"`tabSales Invoice Item`.`sales_order` as sales_order",
-				],
-				limit: 0,
+		return frappe
+			.call({
+				method: "frappe.desk.reportview.get_list",
+				type: "POST",
+				args: {
+					doctype: "Sales Invoice",
+					filters: [
+						["Sales Invoice Item", "sales_order", "in", orders],
+						["docstatus", "=", 1],
+					],
+					fields: [
+						"name",
+						"is_return",
+						"currency",
+						"party_account_currency",
+						"grand_total",
+						"rounded_total",
+						"outstanding_amount",
+						"`tabSales Invoice Item`.`sales_order` as sales_order",
+					],
+					limit: 0,
+				},
 			})
-			.then((rows) => {
+			.then((r) => {
 				const by_order = Object.fromEntries(orders.map((name) => [name, {}]));
-				for (const row of rows || []) by_order[row.sales_order][row.name] = row;
+				for (const row of r.message || []) by_order[row.sales_order][row.name] = row;
 				return Object.fromEntries(orders.map((name) => [name, Object.values(by_order[name])]));
 			});
 	};

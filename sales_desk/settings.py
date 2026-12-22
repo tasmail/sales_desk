@@ -31,8 +31,9 @@ class Setting(NamedTuple):
 
 
 # The sales lists add the filters the standard lacks: the status and delivery date of an order, the date of a delivery
-# note, the date and due date of an invoice. The customer, the delivery and billing state of an order and the status of a
-# delivery note or an invoice are standard filters already. A patch applies them once on sites installed before them.
+# note, the date and due date of an invoice. The customer, `delivery_status` and `billing_status` of an order and the
+# status of a delivery note or an invoice are standard filters already. A patch applies them once on sites installed
+# before them.
 SALES_LIST_SETTINGS = (
 	Setting("Sales Order", "status", "in_standard_filter", "1", "Check"),
 	Setting("Sales Order", "delivery_date", "in_standard_filter", "1", "Check"),
