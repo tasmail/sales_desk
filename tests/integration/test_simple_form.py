@@ -1,4 +1,5 @@
 import frappe
+from frappe.desk import reportview
 
 from sales_desk.patches.remove_full_form_choice import execute
 from sales_desk.simple_form import KEY_FIELDS
@@ -42,3 +43,26 @@ def test_the_patch_removes_the_old_choice_of_the_full_form():
 	assert frappe.db.exists("DefaultValue", {"defkey": "sales_desk_full_form"})
 	execute()
 	assert not frappe.db.exists("DefaultValue", {"defkey": "sales_desk_full_form"})
+
+
+def test_the_invoices_of_the_orders_are_read_with_their_order():
+	# The query of `payment_state.js` (`order_invoices`), as the list and the order summary send it.
+	frappe.local.form_dict = frappe._dict(
+		doctype="Sales Invoice",
+		filters=[
+			["Sales Invoice Item", "sales_order", "in", ["SO-NONE-1", "SO-NONE-2"]],
+			["docstatus", "=", 1],
+		],
+		fields=[
+			"name",
+			"is_return",
+			"currency",
+			"party_account_currency",
+			"grand_total",
+			"rounded_total",
+			"outstanding_amount",
+			"`tabSales Invoice Item`.`sales_order` as sales_order",
+		],
+		limit=0,
+	)
+	assert reportview.get_list() == []

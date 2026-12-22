@@ -57,9 +57,11 @@ def stock_workspace_roles():
 	)
 
 
-def apply_settings():
-	enabled_formats = set(frappe.get_all("Print Format", filters={"disabled": 0}, pluck="name"))
-	settings = wanted(frappe.get_installed_apps(), enabled_formats)
+def apply_settings(settings=None):
+	"""Apply the settings (by default all the site should get) that the site has not set itself."""
+	if settings is None:
+		enabled_formats = set(frappe.get_all("Print Format", filters={"disabled": 0}, pluck="name"))
+		settings = wanted(frappe.get_installed_apps(), enabled_formats)
 	taken = {
 		(row.doc_type, row.field_name or None, row.property)
 		for row in frappe.get_all(

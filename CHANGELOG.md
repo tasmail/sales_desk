@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Sales lists: the payment of each submitted order in the Sales Order list, and filters by status and dates on the
+  Sales Order, Delivery Note and Sales Invoice lists.
 - A simplified form of the four sales documents, on for every user, and an order
   summary on a submitted sales order: total, payment, advance, outstanding, goods, delivery and billing, waybill.
 - A catalog window on the item table of quotations, sales orders, delivery notes and sales invoices: search, item

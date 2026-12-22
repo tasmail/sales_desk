@@ -1,7 +1,8 @@
-// The rules of the simplified form and the order card, without Frappe: `node --test tests/js`.
+// The rules of the simplified form and of the order payment (card and list), without Frappe: `node --test tests/js`.
 const test = require("node:test");
 const assert = require("node:assert/strict");
-const { hidden_sections, payment_state } = require("../../sales_desk/public/js/simple_form.js");
+const { hidden_sections } = require("../../sales_desk/public/js/simple_form.js");
+const { payment_state } = require("../../sales_desk/public/js/payment_state.js");
 
 const KEY = ["customer", "items", "grand_total"];
 const section = (...fields) => ({ fields });
