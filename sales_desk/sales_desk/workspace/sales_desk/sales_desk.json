@@ -1,6 +1,11 @@
 {
- "charts": [],
- "content": "[{\"id\":\"sd-card-0\",\"type\":\"card\",\"data\":{\"card_name\":\"Documents\",\"col\":6}},{\"id\":\"sd-card-1\",\"type\":\"card\",\"data\":{\"card_name\":\"Goods\",\"col\":6}},{\"id\":\"sd-card-2\",\"type\":\"card\",\"data\":{\"card_name\":\"Reports\",\"col\":6}},{\"id\":\"sd-card-3\",\"type\":\"card\",\"data\":{\"card_name\":\"Settings\",\"col\":6}}]",
+ "charts": [
+  {
+   "chart_name": "Sales Desk Weekly Sales",
+   "label": "Weekly Sales"
+  }
+ ],
+ "content": "[{\"id\":\"sd-head-0\",\"type\":\"header\",\"data\":{\"text\":\"<span class=\\\"h4\\\"><b>Create</b></span>\",\"col\":12}},{\"id\":\"sd-new-0\",\"type\":\"shortcut\",\"data\":{\"shortcut_name\":\"New Order\",\"col\":3}},{\"id\":\"sd-new-1\",\"type\":\"shortcut\",\"data\":{\"shortcut_name\":\"New Invoice\",\"col\":3}},{\"id\":\"sd-new-2\",\"type\":\"shortcut\",\"data\":{\"shortcut_name\":\"New Quotation\",\"col\":3}},{\"id\":\"sd-new-3\",\"type\":\"shortcut\",\"data\":{\"shortcut_name\":\"New Customer\",\"col\":3}},{\"id\":\"sd-number-0\",\"type\":\"number_card\",\"data\":{\"number_card_name\":\"Sales This Month\",\"col\":4}},{\"id\":\"sd-number-1\",\"type\":\"number_card\",\"data\":{\"number_card_name\":\"Sales Today\",\"col\":4}},{\"id\":\"sd-number-2\",\"type\":\"number_card\",\"data\":{\"number_card_name\":\"Unpaid Amount\",\"col\":4}},{\"id\":\"sd-number-3\",\"type\":\"number_card\",\"data\":{\"number_card_name\":\"Orders to Deliver\",\"col\":4}},{\"id\":\"sd-number-4\",\"type\":\"number_card\",\"data\":{\"number_card_name\":\"Overdue Invoices\",\"col\":4}},{\"id\":\"sd-chart-0\",\"type\":\"chart\",\"data\":{\"chart_name\":\"Weekly Sales\",\"col\":12}},{\"id\":\"sd-head-1\",\"type\":\"header\",\"data\":{\"text\":\"<span class=\\\"h4\\\"><b>Lists</b></span>\",\"col\":12}},{\"id\":\"sd-list-0\",\"type\":\"shortcut\",\"data\":{\"shortcut_name\":\"Orders\",\"col\":4}},{\"id\":\"sd-list-1\",\"type\":\"shortcut\",\"data\":{\"shortcut_name\":\"Invoices\",\"col\":4}},{\"id\":\"sd-list-2\",\"type\":\"shortcut\",\"data\":{\"shortcut_name\":\"Delivery notes\",\"col\":4}},{\"id\":\"sd-list-3\",\"type\":\"shortcut\",\"data\":{\"shortcut_name\":\"Quotations\",\"col\":4}},{\"id\":\"sd-list-4\",\"type\":\"shortcut\",\"data\":{\"shortcut_name\":\"Customers\",\"col\":4}},{\"id\":\"sd-list-5\",\"type\":\"shortcut\",\"data\":{\"shortcut_name\":\"Goods\",\"col\":4}}]",
  "creation": "2026-12-19 12:00:00.000000",
  "custom_blocks": [],
  "docstatus": 0,
@@ -11,215 +16,33 @@
  "idx": 0,
  "is_hidden": 0,
  "label": "Sales Desk",
- "links": [
+ "links": [],
+ "modified": "2026-12-22 18:00:00.000000",
+ "modified_by": "Administrator",
+ "module": "Selling",
+ "name": "Sales Desk",
+ "number_cards": [
   {
-   "hidden": 0,
-   "is_query_report": 0,
-   "label": "Documents",
-   "link_count": 5,
-   "onboard": 0,
-   "type": "Card Break"
+   "label": "Sales This Month",
+   "number_card_name": "Sales Desk Sales This Month"
   },
   {
-   "hidden": 0,
-   "is_query_report": 0,
-   "label": "Customer",
-   "link_count": 0,
-   "link_to": "Customer",
-   "link_type": "DocType",
-   "onboard": 0,
-   "type": "Link"
+   "label": "Sales Today",
+   "number_card_name": "Sales Desk Sales Today"
   },
   {
-   "hidden": 0,
-   "is_query_report": 0,
-   "label": "Quotation",
-   "link_count": 0,
-   "link_to": "Quotation",
-   "link_type": "DocType",
-   "onboard": 0,
-   "type": "Link"
+   "label": "Unpaid Amount",
+   "number_card_name": "Sales Desk Unpaid Amount"
   },
   {
-   "hidden": 0,
-   "is_query_report": 0,
-   "label": "Sales Order",
-   "link_count": 0,
-   "link_to": "Sales Order",
-   "link_type": "DocType",
-   "onboard": 0,
-   "type": "Link"
+   "label": "Orders to Deliver",
+   "number_card_name": "Sales Desk Orders to Deliver"
   },
   {
-   "hidden": 0,
-   "is_query_report": 0,
-   "label": "Delivery Note",
-   "link_count": 0,
-   "link_to": "Delivery Note",
-   "link_type": "DocType",
-   "onboard": 0,
-   "type": "Link"
-  },
-  {
-   "hidden": 0,
-   "is_query_report": 0,
-   "label": "Sales Invoice",
-   "link_count": 0,
-   "link_to": "Sales Invoice",
-   "link_type": "DocType",
-   "onboard": 0,
-   "type": "Link"
-  },
-  {
-   "hidden": 0,
-   "is_query_report": 0,
-   "label": "Goods",
-   "link_count": 3,
-   "onboard": 0,
-   "type": "Card Break"
-  },
-  {
-   "hidden": 0,
-   "is_query_report": 0,
-   "label": "Item",
-   "link_count": 0,
-   "link_to": "Item",
-   "link_type": "DocType",
-   "onboard": 0,
-   "type": "Link"
-  },
-  {
-   "hidden": 0,
-   "is_query_report": 0,
-   "label": "Price List",
-   "link_count": 0,
-   "link_to": "Price List",
-   "link_type": "DocType",
-   "onboard": 0,
-   "type": "Link"
-  },
-  {
-   "hidden": 0,
-   "is_query_report": 0,
-   "label": "Pricing Rule",
-   "link_count": 0,
-   "link_to": "Pricing Rule",
-   "link_type": "DocType",
-   "onboard": 0,
-   "type": "Link"
-  },
-  {
-   "hidden": 0,
-   "is_query_report": 0,
-   "label": "Reports",
-   "link_count": 5,
-   "onboard": 0,
-   "type": "Card Break"
-  },
-  {
-   "hidden": 0,
-   "is_query_report": 1,
-   "label": "Sales Analytics",
-   "link_count": 0,
-   "link_to": "Sales Analytics",
-   "link_type": "Report",
-   "onboard": 0,
-   "type": "Link"
-  },
-  {
-   "hidden": 0,
-   "is_query_report": 1,
-   "label": "Sales Register",
-   "link_count": 0,
-   "link_to": "Sales Register",
-   "link_type": "Report",
-   "onboard": 0,
-   "type": "Link"
-  },
-  {
-   "hidden": 0,
-   "is_query_report": 1,
-   "label": "Accounts Receivable",
-   "link_count": 0,
-   "link_to": "Accounts Receivable",
-   "link_type": "Report",
-   "onboard": 0,
-   "type": "Link"
-  },
-  {
-   "hidden": 0,
-   "is_query_report": 1,
-   "label": "Accounts Receivable Summary",
-   "link_count": 0,
-   "link_to": "Accounts Receivable Summary",
-   "link_type": "Report",
-   "onboard": 0,
-   "type": "Link"
-  },
-  {
-   "hidden": 0,
-   "is_query_report": 1,
-   "label": "Gross Profit",
-   "link_count": 0,
-   "link_to": "Gross Profit",
-   "link_type": "Report",
-   "onboard": 0,
-   "type": "Link"
-  },
-  {
-   "hidden": 0,
-   "is_query_report": 0,
-   "label": "Settings",
-   "link_count": 4,
-   "onboard": 0,
-   "type": "Card Break"
-  },
-  {
-   "hidden": 0,
-   "is_query_report": 0,
-   "label": "Customer Group",
-   "link_count": 0,
-   "link_to": "Customer Group",
-   "link_type": "DocType",
-   "onboard": 0,
-   "type": "Link"
-  },
-  {
-   "hidden": 0,
-   "is_query_report": 0,
-   "label": "Territory",
-   "link_count": 0,
-   "link_to": "Territory",
-   "link_type": "DocType",
-   "onboard": 0,
-   "type": "Link"
-  },
-  {
-   "hidden": 0,
-   "is_query_report": 0,
-   "label": "Sales Person",
-   "link_count": 0,
-   "link_to": "Sales Person",
-   "link_type": "DocType",
-   "onboard": 0,
-   "type": "Link"
-  },
-  {
-   "hidden": 0,
-   "is_query_report": 0,
-   "label": "Selling Settings",
-   "link_count": 0,
-   "link_to": "Selling Settings",
-   "link_type": "DocType",
-   "onboard": 0,
-   "type": "Link"
+   "label": "Overdue Invoices",
+   "number_card_name": "Sales Desk Overdue Invoices"
   }
  ],
- "modified": "2026-12-19 12:00:00.000000",
- "modified_by": "Administrator",
- "module": "Sales Desk",
- "name": "Sales Desk",
- "number_cards": [],
  "owner": "Administrator",
  "parent_page": "",
  "public": 1,
@@ -227,6 +50,85 @@
  "restrict_to_domain": "",
  "roles": [],
  "sequence_id": 5.5,
- "shortcuts": [],
+ "shortcuts": [
+  {
+   "doc_view": "New",
+   "label": "New Order",
+   "link_to": "Sales Order",
+   "type": "DocType"
+  },
+  {
+   "doc_view": "New",
+   "label": "New Invoice",
+   "link_to": "Sales Invoice",
+   "type": "DocType"
+  },
+  {
+   "doc_view": "New",
+   "label": "New Quotation",
+   "link_to": "Quotation",
+   "type": "DocType"
+  },
+  {
+   "doc_view": "New",
+   "label": "New Customer",
+   "link_to": "Customer",
+   "type": "DocType"
+  },
+  {
+   "color": "Blue",
+   "doc_view": "List",
+   "format": "{} in work",
+   "label": "Orders",
+   "link_to": "Sales Order",
+   "stats_filter": "{\"status\": [\"in\", [\"To Deliver and Bill\", \"To Bill\", \"To Deliver\"]]}",
+   "type": "DocType"
+  },
+  {
+   "color": "Orange",
+   "doc_view": "List",
+   "format": "{} unpaid",
+   "label": "Invoices",
+   "link_to": "Sales Invoice",
+   "stats_filter": "{\"docstatus\": 1, \"outstanding_amount\": [\">\", 0]}",
+   "type": "DocType"
+  },
+  {
+   "color": "Yellow",
+   "doc_view": "List",
+   "format": "{} drafts",
+   "label": "Delivery notes",
+   "link_to": "Delivery Note",
+   "stats_filter": "{\"docstatus\": 0}",
+   "type": "DocType"
+  },
+  {
+   "color": "Purple",
+   "doc_view": "List",
+   "format": "{} open",
+   "label": "Quotations",
+   "link_to": "Quotation",
+   "stats_filter": "{\"status\": [\"in\", [\"Open\", \"Replied\", \"Partially Ordered\"]]}",
+   "type": "DocType"
+  },
+  {
+   "color": "Grey",
+   "doc_view": "List",
+   "format": "{} active",
+   "label": "Customers",
+   "link_to": "Customer",
+   "stats_filter": "{\"disabled\": 0}",
+   "type": "DocType"
+  },
+  {
+   "color": "Grey",
+   "doc_view": "List",
+   "format": "{} for sale",
+   "label": "Goods",
+   "link_to": "Item",
+   "stats_filter": "{\"disabled\": 0, \"is_sales_item\": 1}",
+   "type": "DocType"
+  }
+ ],
  "title": "Sales Desk"
 }

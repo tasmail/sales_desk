@@ -27,18 +27,23 @@ def test_the_app_is_installed():
 	assert frappe.db.exists("Module Def", "Sales Desk")
 
 
-def test_the_compact_workspace_exists_and_the_stock_one_is_for_the_role_only():
-	workspace = frappe.get_doc("Workspace", "Sales Desk")
-	assert workspace.module == "Sales Desk" and workspace.public == 1 and not workspace.roles
-	assert [link.label for link in workspace.links if link.type == "Card Break"] == [
+def test_the_home_and_its_child_page_exist_and_the_stock_one_is_for_the_role_only():
+	home = frappe.get_doc("Workspace", "Sales Desk")
+	child = frappe.get_doc("Workspace", "Reference and Reports")
+	for workspace in (home, child):
+		assert workspace.module == "Selling" and workspace.public == 1 and not workspace.roles
+	assert child.parent_page == "Sales Desk" and not home.links
+	assert [link.label for link in child.links if link.type == "Card Break"] == [
 		"Documents",
 		"Goods",
 		"Reports",
 		"Settings",
 	]
-	for link in workspace.links:
+	for link in child.links:
 		if link.type == "Link":
 			assert frappe.db.exists(link.link_type, link.link_to), link.link_to
+	for shortcut in home.shortcuts:
+		assert frappe.db.exists("DocType", shortcut.link_to), shortcut.link_to
 	assert roles(STOCK_WORKSPACE) == [STOCK_WORKSPACE_ROLE]
 
 
