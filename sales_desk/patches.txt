@@ -2,3 +2,4 @@
 
 [post_model_sync]
 sales_desk.patches.remove_full_form_choice
+sales_desk.patches.add_sales_list_filters
