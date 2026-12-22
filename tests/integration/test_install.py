@@ -1,7 +1,14 @@
 import frappe
 import pytest
 
-from sales_desk.settings import LIST_SETTINGS, MODULE, STOCK_WORKSPACE, STOCK_WORKSPACE_ROLE
+from sales_desk.patches import add_sales_list_filters
+from sales_desk.settings import (
+	LIST_SETTINGS,
+	MODULE,
+	SALES_LIST_SETTINGS,
+	STOCK_WORKSPACE,
+	STOCK_WORKSPACE_ROLE,
+)
 from sales_desk.setup import install
 
 
@@ -55,10 +62,9 @@ def test_the_stock_workspace_is_shown_again_and_its_own_roles_stay():
 	assert roles(STOCK_WORKSPACE) == ["Sales User"]
 
 
-def test_the_payment_entry_list_settings_are_applied():
-	meta = frappe.get_meta("Payment Entry")
+def test_the_list_settings_are_applied():
 	for setting in LIST_SETTINGS:
-		assert meta.get_field(setting.fieldname).get(setting.property) == 1
+		assert frappe.get_meta(setting.doctype).get_field(setting.fieldname).get(setting.property) == 1
 		assert ours(setting.doctype, setting.property)
 
 
@@ -115,3 +121,20 @@ def test_the_print_formats_become_the_default_only_where_the_site_has_none(print
 	assert frappe.get_meta("Sales Order").default_print_format == "Standard"
 	assert not frappe.get_meta("Delivery Note").default_print_format  # its format does not exist here
 	assert ours("Sales Invoice", "default_print_format") and not ours("Sales Order", "default_print_format")
+
+
+def test_the_patch_adds_only_the_missing_sales_list_filters():
+	# A site installed before the filters, with its own choice for one of them and a reset Payment Entry setting.
+	frappe.db.delete("Property Setter", {"module": MODULE})
+	frappe.make_property_setter(
+		{"doctype": "Sales Invoice", "fieldname": "due_date", "property": "in_standard_filter", "value": "0"},
+		is_system_generated=False,
+	)
+	add_sales_list_filters.execute()
+	add_sales_list_filters.execute()  # idempotent: nothing is added twice
+	made = frappe.get_all("Property Setter", filters={"module": MODULE}, pluck="field_name")
+	assert sorted(made) == sorted(
+		s.fieldname for s in SALES_LIST_SETTINGS if s.fieldname != "due_date" or s.doctype != "Sales Invoice"
+	)
+	frappe.clear_cache(doctype="Sales Invoice")
+	assert frappe.get_meta("Sales Invoice").get_field("due_date").in_standard_filter == 0

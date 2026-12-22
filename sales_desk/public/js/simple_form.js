@@ -1,7 +1,8 @@
 // Copyright (c) 2026 Andrii Tkachenko. License: AGPL-3.0-or-later.
 // The simplified form of Quotation, Sales Order, Delivery Note and Sales Invoice, and the summary card of a submitted
 // Sales Order. The simplified view shows only the sections with a key field (`sales_desk/simple_form.py`), a custom field
-// or an empty mandatory field, and hides a tab left without a section, for every user. The two rules at the top need no Frappe and are tested with node.
+// or an empty mandatory field, and hides a tab left without a section, for every user. The rule at the top needs no Frappe and is tested with node; the payment of the card is the rule of
+// `payment_state.js`.
 
 (() => {
 	const is_empty = (value) =>
@@ -23,47 +24,8 @@
 		);
 	}
 
-	const amount = (value) => Math.round((Number(value) || 0) * 1e6) / 1e6;
-
-	// The payment of a submitted Sales Order from its advance and its submitted invoices (`is_return` marks a credit
-	// note). "paid" when the advance covers the total or the order is fully billed and nothing is outstanding on its
-	// invoices, and the order has no return; "partly" when something is paid; else "unpaid". An overpaid invoice counts
-	// as nothing outstanding. null when an amount is in another currency than the order (the advance and the
-	// outstanding amounts are in the party account currency), so no state is shown rather than a wrong one.
-	function payment_state(order, invoices) {
-		const currency = order.party_account_currency || order.currency;
-		if (
-			currency !== order.currency ||
-			invoices.some((inv) => (inv.party_account_currency || inv.currency) !== currency || inv.currency !== currency)
-		) {
-			return null;
-		}
-		const sales = invoices.filter((inv) => !inv.is_return);
-		const has_returns = sales.length !== invoices.length;
-		const total = amount(order.rounded_total || order.grand_total);
-		const advance = amount(order.advance_paid);
-		const outstanding = amount(
-			sales.reduce((sum, inv) => sum + Math.max(amount(inv.outstanding_amount), 0), 0)
-		);
-		const paid_on_invoices = sales.some(
-			(inv) => amount(inv.outstanding_amount) < amount(inv.rounded_total || inv.grand_total)
-		);
-		let state = "unpaid";
-		if (
-			!has_returns &&
-			(total <= 0 ||
-				advance >= total ||
-				(Number(order.per_billed) >= 100 && sales.length && outstanding <= 0))
-		) {
-			state = "paid";
-		} else if (advance > 0 || paid_on_invoices) {
-			state = "partly";
-		}
-		return { state, total, advance, outstanding, invoiced: sales.length > 0 };
-	}
-
 	if (typeof frappe === "undefined") {
-		module.exports = { hidden_sections, payment_state };
+		module.exports = { hidden_sections };
 		return;
 	}
 
@@ -76,12 +38,6 @@
 	frappe.dom.set_style(`.${HIDE} { display: none !important; }`, "sales-desk-simple-form");
 
 	const config = () => frappe.boot.sales_desk || {};
-
-	const STATES = {
-		paid: { label: __("Fully paid"), color: "green" },
-		partly: { label: __("Partly paid"), color: "orange" },
-		unpaid: { label: __("Not paid yet"), color: "red" },
-	};
 
 	function apply(frm) {
 		const key_fields = (config().key_fields || {})[frm.doctype];
@@ -118,32 +74,10 @@
 		frm.dashboard.parent.find(".sd-summary").remove();
 		if (frm.doctype !== "Sales Order" || frm.doc.docstatus !== 1) return;
 		const name = frm.doc.name;
-		// Without the right to read invoices the payment cannot be judged: the card shows no payment then.
-		const can_read = frappe.model.can_read("Sales Invoice");
-		const invoices = can_read
-			? frappe.db.get_list("Sales Invoice", {
-					filters: [
-						["Sales Invoice Item", "sales_order", "=", name],
-						["docstatus", "=", 1],
-					],
-					fields: [
-						"name",
-						"is_return",
-						"currency",
-						"party_account_currency",
-						"grand_total",
-						"rounded_total",
-						"outstanding_amount",
-					],
-					limit: 500,
-			  })
-			: Promise.resolve([]);
-		invoices.then((rows) => {
+		sales_desk.order_invoices([name]).then((invoices) => {
 			if (frm.doc.name !== name || frm.doc.docstatus !== 1) return;
-			// One row per invoice: the filter on the item table repeats an invoice for each of its rows.
-			const unique = Object.values(Object.fromEntries((rows || []).map((row) => [row.name, row])));
 			frm.dashboard.parent.find(".sd-summary").remove();
-			const pay = can_read ? payment_state(frm.doc, unique) : null;
+			const pay = invoices ? sales_desk.payment_state(frm.doc, invoices[name]) : null;
 			frm.dashboard.add_section(card_html(frm, pay), __("Order summary"), "custom sd-summary");
 			frm.dashboard.show();
 		});
@@ -152,13 +86,7 @@
 	function card_html(frm, pay) {
 		const doc = frm.doc;
 		const cells = [[__("Order total"), format_currency(doc.rounded_total || doc.grand_total, doc.currency)]];
-		if (pay) {
-			const state = STATES[pay.state];
-			cells.push([
-				__("Payment of the order"),
-				`<span class="indicator-pill ${state.color}">${state.label}</span>`,
-			]);
-		}
+		if (pay) cells.push([__("Payment of the order"), sales_desk.payment_pill(pay.state)]);
 		// The advance is kept in the currency of the customer's account.
 		cells.push([
 			__("Paid in advance"),
