@@ -1,0 +1,89 @@
+// Copyright (c) 2026 Andrii Tkachenko. License: AGPL-3.0-or-later.
+// The payment of a submitted Sales Order, shared by the order summary of its form and by its list. The rule at the top
+// needs no Frappe and is tested with node.
+
+(() => {
+	const amount = (value) => Math.round((Number(value) || 0) * 1e6) / 1e6;
+
+	// The payment of a submitted Sales Order from its advance and its submitted invoices (`is_return` marks a credit
+	// note). "paid" when the advance covers the total or the order is fully billed and nothing is outstanding on its
+	// invoices, and the order has no return; "partly" when something is paid; else "unpaid". An overpaid invoice counts
+	// as nothing outstanding. null when an amount is in another currency than the order (the advance and the
+	// outstanding amounts are in the party account currency), so no state is shown rather than a wrong one.
+	function payment_state(order, invoices) {
+		const currency = order.party_account_currency || order.currency;
+		if (
+			currency !== order.currency ||
+			invoices.some((inv) => (inv.party_account_currency || inv.currency) !== currency || inv.currency !== currency)
+		) {
+			return null;
+		}
+		const sales = invoices.filter((inv) => !inv.is_return);
+		const has_returns = sales.length !== invoices.length;
+		const total = amount(order.rounded_total || order.grand_total);
+		const advance = amount(order.advance_paid);
+		const outstanding = amount(
+			sales.reduce((sum, inv) => sum + Math.max(amount(inv.outstanding_amount), 0), 0)
+		);
+		const paid_on_invoices = sales.some(
+			(inv) => amount(inv.outstanding_amount) < amount(inv.rounded_total || inv.grand_total)
+		);
+		let state = "unpaid";
+		if (
+			!has_returns &&
+			(total <= 0 ||
+				advance >= total ||
+				(Number(order.per_billed) >= 100 && sales.length && outstanding <= 0))
+		) {
+			state = "paid";
+		} else if (advance > 0 || paid_on_invoices) {
+			state = "partly";
+		}
+		return { state, total, advance, outstanding, invoiced: sales.length > 0 };
+	}
+
+	if (typeof frappe === "undefined") {
+		module.exports = { payment_state };
+		return;
+	}
+
+	frappe.provide("sales_desk");
+	sales_desk.payment_state = payment_state;
+
+	const STATES = {
+		paid: { label: __("Fully paid"), color: "green" },
+		partly: { label: __("Partly paid"), color: "orange" },
+		unpaid: { label: __("Not paid yet"), color: "red" },
+	};
+	sales_desk.payment_pill = (state) =>
+		`<span class="indicator-pill ${STATES[state].color} sd-payment">${STATES[state].label}</span>`;
+
+	// The submitted invoices of each order, every invoice once per order (the filter on the item table repeats an
+	// invoice for each of its rows). null without the right to read invoices: the payment cannot be judged then.
+	sales_desk.order_invoices = (orders) => {
+		if (!orders.length || !frappe.model.can_read("Sales Invoice")) return Promise.resolve(null);
+		return frappe.db
+			.get_list("Sales Invoice", {
+				filters: [
+					["Sales Invoice Item", "sales_order", "in", orders],
+					["docstatus", "=", 1],
+				],
+				fields: [
+					"name",
+					"is_return",
+					"currency",
+					"party_account_currency",
+					"grand_total",
+					"rounded_total",
+					"outstanding_amount",
+					"`tabSales Invoice Item`.`sales_order` as sales_order",
+				],
+				limit: 0,
+			})
+			.then((rows) => {
+				const by_order = Object.fromEntries(orders.map((name) => [name, {}]));
+				for (const row of rows || []) by_order[row.sales_order][row.name] = row;
+				return Object.fromEntries(orders.map((name) => [name, Object.values(by_order[name])]));
+			});
+	};
+})();

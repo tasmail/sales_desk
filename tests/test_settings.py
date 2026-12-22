@@ -30,8 +30,19 @@ def test_a_setting_the_site_already_has_is_left_alone():
 
 
 def test_the_payment_entry_list_shows_the_accounts_and_filters_by_reference():
-	assert {(s.fieldname, s.property) for s in LIST_SETTINGS} == {
+	assert {(s.fieldname, s.property) for s in LIST_SETTINGS if s.doctype == "Payment Entry"} == {
 		("paid_from", "in_list_view"),
 		("paid_to", "in_list_view"),
 		("reference_no", "in_standard_filter"),
+	}
+
+
+def test_the_sales_lists_filter_by_status_and_dates():
+	assert {(s.doctype, s.fieldname) for s in LIST_SETTINGS if s.property == "in_standard_filter"} == {
+		("Payment Entry", "reference_no"),
+		("Sales Order", "status"),
+		("Sales Order", "delivery_date"),
+		("Delivery Note", "posting_date"),
+		("Sales Invoice", "posting_date"),
+		("Sales Invoice", "due_date"),
 	}

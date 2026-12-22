@@ -50,10 +50,9 @@ def test_the_stock_workspace_is_shown_again_and_its_own_roles_stay():
 	assert roles(STOCK_WORKSPACE) == ["Sales User"]
 
 
-def test_the_payment_entry_list_settings_are_applied():
-	meta = frappe.get_meta("Payment Entry")
+def test_the_list_settings_are_applied():
 	for setting in LIST_SETTINGS:
-		assert meta.get_field(setting.fieldname).get(setting.property) == 1
+		assert frappe.get_meta(setting.doctype).get_field(setting.fieldname).get(setting.property) == 1
 		assert ours(setting.doctype, setting.property)
 
 
