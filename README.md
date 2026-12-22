@@ -6,10 +6,15 @@ document of its own and changes no standard flow.
 
 ## What it does
 
-- **A compact "Sales Desk" workspace** in the Desk menu, with four groups: Documents (customers, quotations, sales
-  orders, delivery notes, sales invoices), Goods (items, price lists, pricing rules), Reports (sales analytics, sales
-  register, accounts receivable and its summary, gross profit) and Settings (customer groups, territories, sales
-  persons, selling settings).
+- **A "Sales Desk" home page** in the Desk menu: buttons to create an order, an invoice, a quotation or a customer;
+  figures for the default company (sales this month and today, the unpaid amount, orders to deliver, overdue
+  invoices), each opening the list behind it; a chart of sales by week; and shortcuts to the lists with a counter
+  (orders in work, unpaid invoices, draft delivery notes, open quotations, active customers, items for sale). Each user
+  sees only the parts and the documents the user may read.
+- **A "Reference and Reports" page** under it, with four groups: Documents (customers, quotations, sales orders,
+  delivery notes, sales invoices), Goods (items, price lists, pricing rules), Reports (sales analytics, sales register,
+  accounts receivable and its summary, gross profit) and Settings (customer groups, territories, sales persons,
+  selling settings).
 - **The standard Selling workspace stays.** On install it is shown only to users with the System Manager role; a
   Workspace Manager can show it to everyone again by removing that role in its settings. A site that has already set
   roles on it keeps them. Uninstalling the app clears its roles only when they are exactly System Manager. An ERPNext

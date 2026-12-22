@@ -1,8 +1,9 @@
 """Install and uninstall steps: the stock Selling workspace per role and the standard settings.
 
 The first two run once, on install: a later `bench migrate` re-applies neither, so a site owner's "Reset to Defaults" in
-Customize Form or a role change on the stock workspace stays. The app's own workspace is a standard file of the module
-"Sales Desk": `bench migrate` syncs it, and the uninstall removes it together with every Property Setter of that module.
+Customize Form or a role change on the stock workspace stays. The app's own workspaces, number cards and chart are
+standard files of the module "Sales Desk": `bench migrate` syncs them, and the uninstall removes them together with every
+Property Setter of that module.
 """
 
 import frappe

@@ -24,3 +24,28 @@ Delivered and billed,Відвантажено й виставлено рахун
 "Delivered {0}%, billed {1}%","Відвантажено {0}%, у рахунках {1}%"
 Delivery waybill,Накладна доставки
 Not created yet,Ще не створено
+New Order,Нове замовлення
+New Invoice,Новий рахунок
+New Quotation,Нова пропозиція
+New Customer,Новий клієнт
+Sales This Month,Продажі за місяць
+Sales Today,Продажі сьогодні
+Unpaid Amount,Не оплачено
+Orders to Deliver,Замовлення до відвантаження
+Overdue Invoices,Прострочені рахунки
+Weekly Sales,Продажі по тижнях
+Create,Створити
+Lists,Списки
+Orders,Замовлення
+Invoices,Рахунки-фактури
+Delivery notes,Видаткові накладні
+Quotations,Пропозиції
+Customers,Клієнти
+Goods,Товари
+{} in work,{} у роботі
+{} unpaid,{} не оплачено
+{} drafts,{} чернеток
+{} open,{} відкрито
+{} active,{} активних
+{} for sale,{} у продажу
+Reference and Reports,Довідники і звіти
