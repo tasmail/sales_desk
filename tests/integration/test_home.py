@@ -4,6 +4,7 @@ read, without an error."""
 import json
 
 import frappe
+import pytest
 from frappe.client import get_count
 from frappe.desk.desktop import get_desktop_page, get_workspace_sidebar_items
 from frappe.desk.doctype.dashboard_chart.dashboard_chart import get as get_chart
@@ -47,19 +48,36 @@ def test_every_list_counter_reads_its_list():
 			assert get_count(shortcut.link_to, filters=json.loads(shortcut.stats_filter)) >= 0
 
 
-def test_a_user_sees_only_what_the_user_may_read():
-	# A Stock User reads orders, delivery notes, customers and items, but no invoices and no quotations.
-	email = frappe.get_doc(
+def login(email, role):
+	frappe.get_doc(
 		{
 			"doctype": "User",
-			"email": "sd-home-stock@example.com",
+			"email": email,
 			"first_name": "SD",
 			"send_welcome_email": 0,
-			"roles": [{"role": "Stock User"}],
+			"roles": [{"role": role}],
 		}
 	).insert()
-	frappe.set_user(email.name)
-	sidebar = [p["name"] for p in get_workspace_sidebar_items()["pages"]]
+	frappe.set_user(email)
+	return [p["name"] for p in get_workspace_sidebar_items()["pages"]]
+
+
+def test_a_user_who_reads_nothing_of_selling_does_not_get_the_pages():
+	sidebar = login("sd-home-projects@example.com", "Projects User")
+	assert "Sales Desk" not in sidebar and "Reference and Reports" not in sidebar
+	with pytest.raises(frappe.PermissionError):
+		page()
+
+
+def test_a_sales_user_gets_the_pages():
+	sidebar = login("sd-home-sales@example.com", "Sales User")
+	assert "Sales Desk" in sidebar and "Reference and Reports" in sidebar
+	assert labels(page()["shortcuts"])
+
+
+def test_a_user_sees_only_what_the_user_may_read():
+	# A Stock User reads orders, delivery notes, customers and items, but no invoices and no quotations.
+	sidebar = login("sd-home-stock@example.com", "Stock User")
 	assert "Sales Desk" in sidebar and "Reference and Reports" in sidebar
 	result = page()
 	assert labels(result["shortcuts"]) == [
@@ -72,7 +90,7 @@ def test_a_user_sees_only_what_the_user_may_read():
 	]
 	assert labels(result["number_cards"]) == ["Orders to Deliver"]
 	assert not result["charts"]["items"]
-	card = frappe.get_doc("Number Card", "Orders to Deliver")
+	card = frappe.get_doc("Number Card", "Sales Desk Orders to Deliver")
 	assert get_result(card.as_dict(), card_filters(card)) >= 0
 	for shortcut in frappe.get_doc("Workspace", HOME).shortcuts:
 		if shortcut.stats_filter and shortcut.label in labels(result["shortcuts"]):

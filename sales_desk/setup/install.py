@@ -50,7 +50,7 @@ def restore_stock_workspace():
 
 
 def remove_workspaces():
-	"""The app's pages have no module (see `WORKSPACES`), so the uninstall of the module does not remove them."""
+	"""The app's pages belong to the stock Selling module (see `WORKSPACES`), so the module uninstall leaves them."""
 	for name in WORKSPACES:
 		frappe.delete_doc("Workspace", name, ignore_permissions=True, ignore_missing=True, force=True)
 

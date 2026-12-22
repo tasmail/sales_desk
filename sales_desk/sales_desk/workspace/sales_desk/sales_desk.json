@@ -1,7 +1,7 @@
 {
  "charts": [
   {
-   "chart_name": "Weekly Sales",
+   "chart_name": "Sales Desk Weekly Sales",
    "label": "Weekly Sales"
   }
  ],
@@ -17,30 +17,30 @@
  "is_hidden": 0,
  "label": "Sales Desk",
  "links": [],
- "modified": "2026-12-22 12:00:00.000000",
+ "modified": "2026-12-22 18:00:00.000000",
  "modified_by": "Administrator",
- "module": "",
+ "module": "Selling",
  "name": "Sales Desk",
  "number_cards": [
   {
    "label": "Sales This Month",
-   "number_card_name": "Sales This Month"
+   "number_card_name": "Sales Desk Sales This Month"
   },
   {
    "label": "Sales Today",
-   "number_card_name": "Sales Today"
+   "number_card_name": "Sales Desk Sales Today"
   },
   {
    "label": "Unpaid Amount",
-   "number_card_name": "Unpaid Amount"
+   "number_card_name": "Sales Desk Unpaid Amount"
   },
   {
    "label": "Orders to Deliver",
-   "number_card_name": "Orders to Deliver"
+   "number_card_name": "Sales Desk Orders to Deliver"
   },
   {
    "label": "Overdue Invoices",
-   "number_card_name": "Overdue Invoices"
+   "number_card_name": "Sales Desk Overdue Invoices"
   }
  ],
  "owner": "Administrator",

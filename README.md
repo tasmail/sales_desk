@@ -15,6 +15,8 @@ document of its own and changes no standard flow.
   delivery notes, sales invoices), Goods (items, price lists, pricing rules), Reports (sales analytics, sales register,
   accounts receivable and its summary, gross profit) and Settings (customer groups, territories, sales persons,
   selling settings).
+- **A site's own edit of the "Sales Desk" page made before this update is replaced by the new home page**, as Frappe
+  does with every standard page that an update changes.
 - **The standard Selling workspace stays.** On install it is shown only to users with the System Manager role; a
   Workspace Manager can show it to everyone again by removing that role in its settings. A site that has already set
   roles on it keeps them. Uninstalling the app clears its roles only when they are exactly System Manager. An ERPNext

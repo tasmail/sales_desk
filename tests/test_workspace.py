@@ -43,8 +43,8 @@ def test_both_pages_are_public_and_ours_and_the_child_is_under_the_home():
 	assert CHILD["name"] == CHILD["label"] == CHILD["title"] == "Reference and Reports"
 	assert CHILD["parent_page"] == "Sales Desk" and not HOME["parent_page"]
 	for page in (HOME, CHILD):
-		# No module: a page of a module without a DocType is shown to Workspace Managers only.
-		assert page["module"] == "" and page["public"] == 1 and page["roles"] == []
+		# A page of a module without a DocType is shown to Workspace Managers only, so the pages are in Selling.
+		assert page["module"] == "Selling" and page["public"] == 1 and page["roles"] == []
 	assert WORKSPACES == (CHILD["name"], HOME["name"])  # removed by name on uninstall, the child first
 
 
@@ -82,9 +82,9 @@ def test_each_list_counter_is_the_filter_of_the_list_it_opens():
 def test_the_number_cards_and_what_they_count():
 	cards = {}
 	for row in HOME["number_cards"]:
-		assert row["label"] == row["number_card_name"]  # the layout finds a widget by its label
+		# The layout finds a widget by its label; the record name carries the app's prefix.
 		card = load("number_card", row["number_card_name"])
-		assert card["name"] == card["label"] == row["number_card_name"]
+		assert card["name"] == "Sales Desk " + row["label"] and card["label"] == row["label"]
 		assert card["module"] == "Sales Desk" and card["is_standard"] == card["is_public"] == 1
 		assert card["type"] == "Document Type" and not card["show_percentage_stats"]
 		doctype = card["document_type"]
@@ -92,7 +92,7 @@ def test_the_number_cards_and_what_they_count():
 		filters = json.loads(card["filters_json"])
 		assert all(f[0] == doctype and f[4] is False for f in filters)
 		field = card.get("aggregate_function_based_on")
-		cards[card["name"]] = (doctype, card["function"], field, [f[1:4] for f in filters])
+		cards[card["label"]] = (doctype, card["function"], field, [f[1:4] for f in filters])
 	submitted = ["docstatus", "=", 1]
 	assert cards == {
 		"Sales This Month": (
@@ -129,8 +129,9 @@ def test_the_number_cards_and_what_they_count():
 
 
 def test_the_weekly_sales_chart():
-	assert HOME["charts"] == [{"chart_name": "Weekly Sales", "label": "Weekly Sales"}]
-	chart = load("dashboard_chart", "Weekly Sales")
+	assert HOME["charts"] == [{"chart_name": "Sales Desk Weekly Sales", "label": "Weekly Sales"}]
+	chart = load("dashboard_chart", "Sales Desk Weekly Sales")
+	assert chart["name"] == chart["chart_name"] == "Sales Desk Weekly Sales"
 	assert chart["module"] == "Sales Desk" and chart["is_standard"] == chart["is_public"] == 1
 	assert (chart["document_type"], chart["chart_type"], chart["value_based_on"], chart["based_on"]) == (
 		"Sales Invoice",
