@@ -47,3 +47,24 @@ Goods,Товари
 {} open,{} відкрито
 {} active,{} активних
 {} for sale,{} у продажу
+Daily work,Щоденна робота
+Needs attention,Потребує уваги
+Sections,Розділи
+Receive Payment,Прийняти оплату
+Order from Supplier,Замовити в постачальника
+Received This Month,Надійшло грошей за місяць
+Customers Owe,Нам винні клієнти
+Purchases This Month,Закупівлі за місяць
+Owed to Suppliers,Ми винні постачальникам
+Sales by Month,Продажі по місяцях
+Customer invoices,Рахунки клієнтам
+Supplier invoices,Рахунки постачальників
+Draft invoices,Чернетки рахунків
+Customer orders,Замовлення клієнтів
+Orders to suppliers,Замовлення постачальникам
+Purchase requests,Заявки на закупівлю
+{} overdue,{} прострочено
+{} not submitted,{} не проведено
+{} to deliver,{} до відвантаження
+{} to receive,{} до отримання
+{} pending,{} в очікуванні

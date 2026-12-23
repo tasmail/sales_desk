@@ -1,72 +1,149 @@
-"""The app's part of the stock Selling workspace: shortcuts, number cards and the chart agree with the layout and link
-only to stock ERPNext; adding it twice changes nothing and removing it leaves the stock content as it was."""
+"""The app's parts of the stock Selling and Home workspaces: shortcuts, number cards and charts agree with the layout
+and link only to stock ERPNext; adding a part twice changes nothing and removing it leaves the stock content as it
+was."""
 
 import csv
 import json
 import re
 from pathlib import Path
 
+import pytest
+
 import sales_desk
-from sales_desk.selling import (
-	BLOCK_IDS,
-	BLOCKS,
-	CHARTS,
-	NUMBER_CARDS,
-	SHORTCUTS,
-	TABLES,
-	missing_rows,
-	row_filters,
-	with_blocks,
-	without_blocks,
-)
+from sales_desk import home, selling
+from sales_desk.workspace import missing_rows, row_filters
 
 APP = Path(sales_desk.__file__).parent
 MODULE = APP / "sales_desk"
+PARTS = (selling.PART, home.PART)
 COMPANY = 'frappe.defaults.get_user_default("Company")'
-HOME = {"shortcuts": SHORTCUTS, "number_cards": NUMBER_CARDS, "charts": CHARTS, "content": json.dumps(BLOCKS)}
 STOCK = [
 	{"id": "ow595dYDrI", "type": "onboarding", "data": {"onboarding_name": "Selling", "col": 12}},
 	{"id": "x7pLl-spS4", "type": "shortcut", "data": {"shortcut_name": "Item", "col": 3}},
 ]
+# Labels of stock ERPNext records and pages, which ERPNext translates itself.
+STOCK_LABELS = {"Total Stock Value", "Selling", "Buying", "Stock", "Accounting"}
+SUBMITTED = ["docstatus", "=", 1]
+THIS_MONTH = ["posting_date", "Timespan", "this month"]
+
+parts = pytest.mark.parametrize("part", PARTS, ids=lambda part: part.workspace)
+
+
+def slug(name):
+	return name.lower().replace(" ", "_")
 
 
 def load(kind, name):
-	slug = name.lower().replace(" ", "_")
-	return json.loads((MODULE / kind / slug / f"{slug}.json").read_text(encoding="utf-8"))
+	return json.loads((MODULE / kind / slug(name) / f"{slug(name)}.json").read_text(encoding="utf-8"))
 
 
-def blocks(workspace, kind, key):
-	return [block["data"][key] for block in json.loads(workspace["content"]) if block["type"] == kind]
+def ours(rows):
+	"""The rows whose record is the app's (the others are stock ERPNext records)."""
+	return [
+		row for row in rows if row.get("number_card_name", row.get("chart_name")).startswith("Sales Desk ")
+	]
 
 
-def test_the_blocks_go_on_top_once_and_come_off_cleanly():
-	content = with_blocks(json.dumps(STOCK))
-	assert json.loads(content) == list(BLOCKS) + STOCK
-	assert with_blocks(content) is None  # a second run changes nothing
-	assert json.loads(without_blocks(content)) == STOCK
-	assert without_blocks(json.dumps(STOCK)) is None
-	assert json.loads(with_blocks(None)) == list(BLOCKS)
+def laid_out(part, kind, key):
+	return [b["data"][key] for b in part.blocks if b["type"] == kind]
 
 
-def test_a_page_with_some_of_the_blocks_is_left_alone():
+def counters(part):
+	return {
+		s["label"]: (s["link_to"], json.loads(s["stats_filter"]))
+		for s in part.shortcuts
+		if s.get("doc_view") == "List"
+	}
+
+
+def card(row):
+	"""What the app's card counts: (doctype, function, field, fixed filters)."""
+	data = load("number_card", row["number_card_name"])
+	return (
+		data["document_type"],
+		data["function"],
+		data.get("aggregate_function_based_on"),
+		[f[1:4] for f in json.loads(data["filters_json"])],
+	)
+
+
+@parts
+def test_the_blocks_go_on_top_once_and_come_off_cleanly(part):
+	content = part.with_blocks(json.dumps(STOCK))
+	assert json.loads(content) == list(part.blocks) + STOCK
+	assert part.with_blocks(content) is None  # a second run changes nothing
+	assert json.loads(part.without_blocks(content)) == STOCK
+	assert part.without_blocks(json.dumps(STOCK)) is None
+	assert json.loads(part.with_blocks(None)) == list(part.blocks)
+
+
+@parts
+def test_a_page_with_some_of_the_blocks_is_left_alone(part):
 	# The site owner removed or moved some of the app's blocks: that choice stays.
-	moved = STOCK + [block for block in BLOCKS if block["id"] != "sd-chart-0"]
-	assert with_blocks(json.dumps(moved)) is None
+	moved = STOCK + list(part.blocks[1:])
+	assert part.with_blocks(json.dumps(moved)) is None
 
 
 def test_only_the_missing_rows_are_added_and_only_the_apps_rows_are_removed():
-	doctype, rows, key = TABLES["shortcuts"]
+	doctype, rows, key = selling.PART.tables["shortcuts"]
 	assert doctype == "Workspace Shortcut" and key == "label"
 	assert missing_rows(rows, key, {"Orders", "Item"}) == [r for r in rows if r["label"] != "Orders"]
 	assert row_filters(rows[0], key) == {"label": "New Order", "link_to": "Sales Order", "doc_view": "New"}
-	assert row_filters(NUMBER_CARDS[0], "number_card_name") == {
+	assert row_filters(home.SECTIONS[0], key) == {"label": "Selling", "url": "/app/selling"}
+	assert row_filters(selling.NUMBER_CARDS[0], "number_card_name") == {
 		"number_card_name": "Sales Desk Sales This Month"
 	}
-	assert len(BLOCK_IDS) == len(BLOCKS) and all(i.startswith("sd-") for i in BLOCK_IDS)
 
 
-def test_the_create_shortcuts_open_a_new_document():
-	create = [s for s in HOME["shortcuts"] if s["doc_view"] == "New"]
+def test_the_block_ids_are_the_apps_and_never_shared_between_pages():
+	ids = [b["id"] for part in PARTS for b in part.blocks]
+	assert len(set(ids)) == len(ids) and all(i.startswith("sd-") for i in ids)
+	assert all(i.startswith("sd-home-") for i in home.PART.block_ids)
+
+
+@parts
+def test_every_widget_is_laid_out_once(part):
+	assert laid_out(part, "shortcut", "shortcut_name") == [s["label"] for s in part.shortcuts]
+	assert laid_out(part, "number_card", "number_card_name") == [c["label"] for c in part.number_cards]
+	assert laid_out(part, "chart", "chart_name") == [c["label"] for c in part.charts]
+	assert {b["type"] for b in part.blocks} == {"header", "shortcut", "number_card", "chart"}
+	for fieldname, (_doctype, rows, key) in part.tables.items():
+		assert len({r[key] for r in rows}) == len({r["label"] for r in rows}) == len(rows), fieldname
+
+
+@parts
+def test_every_text_is_translated(part):
+	translated = {row[0] for row in csv.reader((APP / "translations" / "uk.csv").open(encoding="utf-8"))}
+	headers = [re.sub(r"<[^>]+>", "", text) for text in laid_out(part, "header", "text")]
+	texts = [s["label"] for s in part.shortcuts] + [s["format"] for s in part.shortcuts if s.get("format")]
+	texts += [c["label"] for c in part.number_cards + part.charts] + headers
+	assert set(texts) - STOCK_LABELS <= translated
+
+
+@parts
+def test_the_apps_cards_and_charts_count_for_the_default_company(part):
+	for row in ours(part.number_cards):
+		data = load("number_card", row["number_card_name"])
+		assert data["name"] == row["number_card_name"] and data["module"] == "Sales Desk"
+		assert data["is_standard"] == data["is_public"] == 1
+		assert data["type"] == "Document Type" and not data["show_percentage_stats"]
+		doctype = data["document_type"]
+		assert json.loads(data["dynamic_filters_json"]) == [[doctype, "company", "=", COMPANY]]
+		assert all(f[0] == doctype and f[4] is False for f in json.loads(data["filters_json"]))
+	for row in ours(part.charts):
+		data = load("dashboard_chart", row["chart_name"])
+		assert data["module"] == "Sales Desk" and data["is_standard"] == data["is_public"] == 1
+
+
+def test_every_card_and_chart_record_of_the_app_is_on_a_page():
+	files = {path.stem for path in (MODULE / "number_card").iterdir()}
+	assert files == {slug(c["number_card_name"]) for p in PARTS for c in ours(p.number_cards)}
+	files = {path.stem for path in (MODULE / "dashboard_chart").iterdir()}
+	assert files == {slug(c["chart_name"]) for p in PARTS for c in ours(p.charts)}
+
+
+def test_the_selling_create_shortcuts_open_a_new_document():
+	create = [s for s in selling.SHORTCUTS if s["doc_view"] == "New"]
 	assert [(s["label"], s["link_to"]) for s in create] == [
 		("New Order", "Sales Order"),
 		("New Invoice", "Sales Invoice"),
@@ -76,14 +153,9 @@ def test_the_create_shortcuts_open_a_new_document():
 	assert not any(s.get("stats_filter") for s in create)
 
 
-def test_each_list_counter_is_the_filter_of_the_list_it_opens():
+def test_each_selling_counter_is_the_filter_of_the_list_it_opens():
 	# The stock shortcut counts with `stats_filter` and opens the list with the same filter.
-	lists = {
-		s["label"]: (s["link_to"], json.loads(s["stats_filter"]))
-		for s in HOME["shortcuts"]
-		if s["doc_view"] == "List"
-	}
-	assert lists == {
+	assert counters(selling.PART) == {
 		"Orders": ("Sales Order", {"status": ["in", ["To Deliver and Bill", "To Bill", "To Deliver"]]}),
 		"Invoices": ("Sales Invoice", {"docstatus": 1, "outstanding_amount": [">", 0]}),
 		"Delivery notes": ("Delivery Note", {"docstatus": 0}),
@@ -91,59 +163,42 @@ def test_each_list_counter_is_the_filter_of_the_list_it_opens():
 		"Customers": ("Customer", {"disabled": 0}),
 		"Goods": ("Item", {"disabled": 0, "is_sales_item": 1}),
 	}
-	for shortcut in HOME["shortcuts"]:
+	for shortcut in selling.SHORTCUTS:
 		if shortcut["doc_view"] == "List":
 			assert shortcut["color"] and "{}" in shortcut["format"]
 
 
-def test_the_number_cards_and_what_they_count():
-	cards = {}
-	for row in HOME["number_cards"]:
-		# The layout finds a widget by its label; the record name carries the app's prefix.
-		card = load("number_card", row["number_card_name"])
-		assert card["name"] == "Sales Desk " + row["label"] and card["label"] == row["label"]
-		assert card["module"] == "Sales Desk" and card["is_standard"] == card["is_public"] == 1
-		assert card["type"] == "Document Type" and not card["show_percentage_stats"]
-		doctype = card["document_type"]
-		assert json.loads(card["dynamic_filters_json"]) == [[doctype, "company", "=", COMPANY]]
-		filters = json.loads(card["filters_json"])
-		assert all(f[0] == doctype and f[4] is False for f in filters)
-		field = card.get("aggregate_function_based_on")
-		cards[card["label"]] = (doctype, card["function"], field, [f[1:4] for f in filters])
-	submitted = ["docstatus", "=", 1]
-	assert cards == {
-		"Sales This Month": (
-			"Sales Invoice",
-			"Sum",
-			"base_grand_total",
-			[submitted, ["posting_date", "Timespan", "this month"]],
-		),
+def test_the_selling_number_cards_and_what_they_count():
+	assert {row["label"]: card(row) for row in selling.NUMBER_CARDS} == {
+		"Sales This Month": ("Sales Invoice", "Sum", "base_grand_total", [SUBMITTED, THIS_MONTH]),
 		"Sales Today": (
 			"Sales Invoice",
 			"Sum",
 			"base_grand_total",
-			[submitted, ["posting_date", "Timespan", "today"]],
+			[SUBMITTED, ["posting_date", "Timespan", "today"]],
 		),
 		"Unpaid Amount": (
 			"Sales Invoice",
 			"Sum",
 			"outstanding_amount",
-			[submitted, ["outstanding_amount", ">", 0]],
+			[SUBMITTED, ["outstanding_amount", ">", 0]],
 		),
 		"Overdue Invoices": (
 			"Sales Invoice",
 			"Count",
 			None,
-			[submitted, ["status", "in", ["Overdue", "Overdue and Discounted"]]],
+			[SUBMITTED, ["status", "in", ["Overdue", "Overdue and Discounted"]]],
 		),
 	}
+	assert all(
+		row["label"] == load("number_card", row["number_card_name"])["label"] for row in selling.NUMBER_CARDS
+	)
 
 
 def test_the_weekly_sales_chart():
-	assert list(HOME["charts"]) == [{"chart_name": "Sales Desk Weekly Sales", "label": "Weekly Sales"}]
+	assert list(selling.CHARTS) == [{"chart_name": "Sales Desk Weekly Sales", "label": "Weekly Sales"}]
 	chart = load("dashboard_chart", "Sales Desk Weekly Sales")
 	assert chart["name"] == chart["chart_name"] == "Sales Desk Weekly Sales"
-	assert chart["module"] == "Sales Desk" and chart["is_standard"] == chart["is_public"] == 1
 	assert (chart["document_type"], chart["chart_type"], chart["value_based_on"], chart["based_on"]) == (
 		"Sales Invoice",
 		"Sum",
@@ -155,25 +210,92 @@ def test_the_weekly_sales_chart():
 	assert json.loads(chart["dynamic_filters_json"]) == [["Sales Invoice", "company", "=", COMPANY]]
 
 
-def test_every_widget_is_laid_out_once():
-	assert blocks(HOME, "shortcut", "shortcut_name") == [s["label"] for s in HOME["shortcuts"]]
-	assert blocks(HOME, "number_card", "number_card_name") == [c["label"] for c in HOME["number_cards"]]
-	assert blocks(HOME, "chart", "chart_name") == [c["label"] for c in HOME["charts"]]
-	assert {b["type"] for b in BLOCKS} == {"header", "shortcut", "number_card", "chart"}
-
-
-def test_every_card_and_chart_record_is_on_the_page():
-	files = {path.stem for path in (MODULE / "number_card").iterdir()}
-	assert files == {c["number_card_name"].lower().replace(" ", "_") for c in NUMBER_CARDS}
-	assert [path.stem for path in (MODULE / "dashboard_chart").iterdir()] == ["sales_desk_weekly_sales"]
-
-
-def test_every_text_is_translated():
-	translated = {row[0] for row in csv.reader((APP / "translations" / "uk.csv").open(encoding="utf-8"))}
-	headers = [re.sub(r"<[^>]+>", "", text) for text in blocks(HOME, "header", "text")]
-	texts = [s["label"] for s in HOME["shortcuts"]] + [
-		s["format"] for s in HOME["shortcuts"] if s.get("format")
+def test_the_home_daily_work_opens_a_new_document():
+	assert [(s["label"], s["link_to"], s["doc_view"]) for s in home.DAILY] == [
+		("New Order", "Sales Order", "New"),
+		("New Invoice", "Sales Invoice", "New"),
+		("Receive Payment", "Payment Entry", "New"),
+		("Order from Supplier", "Purchase Order", "New"),
 	]
-	texts += [c["label"] for c in HOME["number_cards"] + HOME["charts"]] + headers
-	assert headers == ["Create", "Lists"]
-	assert set(texts) <= translated
+
+
+def test_each_home_counter_is_the_filter_of_the_list_it_opens():
+	assert counters(home.PART) == {
+		"Customer invoices": ("Sales Invoice", {"status": ["in", ["Overdue", "Overdue and Discounted"]]}),
+		"Supplier invoices": ("Purchase Invoice", {"status": "Overdue"}),
+		"Draft invoices": ("Sales Invoice", {"docstatus": 0}),
+		"Customer orders": ("Sales Order", {"status": ["in", ["To Deliver and Bill", "To Deliver"]]}),
+		"Orders to suppliers": ("Purchase Order", {"status": ["in", ["To Receive and Bill", "To Receive"]]}),
+		"Purchase requests": ("Material Request", {"status": "Pending"}),
+	}
+	assert [(s["color"], s["format"]) for s in home.ATTENTION] == [
+		("Red", "{} overdue"),
+		("Red", "{} overdue"),
+		("Yellow", "{} not submitted"),
+		("Orange", "{} to deliver"),
+		("Blue", "{} to receive"),
+		("Grey", "{} pending"),
+	]
+
+
+def test_the_home_sections_open_the_stock_module_pages():
+	assert [(s["type"], s["label"], s["url"]) for s in home.SECTIONS] == [
+		("URL", "Selling", "/app/selling"),
+		("URL", "Buying", "/app/buying"),
+		("URL", "Stock", "/app/stock"),
+		("URL", "Accounting", "/app/accounting"),
+	]
+
+
+def test_the_home_figures_reuse_the_selling_cards_and_the_stock_value_card():
+	rows = {row["label"]: row["number_card_name"] for row in home.NUMBER_CARDS}
+	assert rows == {
+		"Sales This Month": "Sales Desk Sales This Month",
+		"Received This Month": "Sales Desk Received This Month",
+		"Customers Owe": "Sales Desk Unpaid Amount",
+		"Purchases This Month": "Sales Desk Purchases This Month",
+		"Owed to Suppliers": "Sales Desk Owed to Suppliers",
+		"Total Stock Value": "Total Stock Value",  # ERPNext's own card
+	}
+	assert {row["label"]: card(row) for row in ours(home.NUMBER_CARDS)} == {
+		"Sales This Month": ("Sales Invoice", "Sum", "base_grand_total", [SUBMITTED, THIS_MONTH]),
+		"Received This Month": (
+			"Payment Entry",
+			"Sum",
+			"base_received_amount",
+			[SUBMITTED, ["payment_type", "=", "Receive"], THIS_MONTH],
+		),
+		"Customers Owe": (
+			"Sales Invoice",
+			"Sum",
+			"outstanding_amount",
+			[SUBMITTED, ["outstanding_amount", ">", 0]],
+		),
+		"Purchases This Month": ("Purchase Invoice", "Sum", "base_grand_total", [SUBMITTED, THIS_MONTH]),
+		"Owed to Suppliers": (
+			"Purchase Invoice",
+			"Sum",
+			"outstanding_amount",
+			[SUBMITTED, ["outstanding_amount", ">", 0]],
+		),
+	}
+
+
+def test_the_home_chart_is_the_stock_monthly_sales_chart():
+	assert list(home.CHARTS) == [{"chart_name": "Outgoing Bills (Sales Invoice)", "label": "Sales by Month"}]
+
+
+def test_the_home_layout_follows_the_design():
+	order = [(b["type"], b["data"]["col"]) for b in home.BLOCKS]
+	assert order == [
+		("header", 12),
+		*[("shortcut", 3)] * 4,
+		*[("number_card", 4)] * 6,
+		("header", 12),
+		*[("shortcut", 4)] * 6,
+		("chart", 12),
+		("header", 12),
+		*[("shortcut", 3)] * 4,
+	]
+	headers = [re.sub(r"<[^>]+>", "", text) for text in laid_out(home.PART, "header", "text")]
+	assert headers == ["Daily work", "Needs attention", "Sections"]
