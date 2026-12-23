@@ -37,7 +37,8 @@ def assert_stock_intact(exact=False):
 		assert not BLOCK_IDS & {b.get("id") for b in blocks}
 	assert [b for b in blocks if b.get("id") not in BLOCK_IDS] == json.loads(stock["content"])
 	for fieldname, rows in stock.items():
-		if not isinstance(rows, list):
+		# only the tables of the Workspace DocType: the file of ERPNext 16 also carries a list that is not one (`sidebar_items`)
+		if not isinstance(rows, list) or not site.meta.get_field(fieldname):
 			continue
 		have = [row.as_dict() for row in site.get(fieldname)]
 		if exact:
