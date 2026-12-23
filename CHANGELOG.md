@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+- A working start on top of the standard Home page, which keeps all its own content: create buttons, the key figures
+  of sales, money, purchases and stock, counters of what needs attention, a monthly sales chart and links to the
+  module pages.
 - The sales part on top of the standard Selling page, which keeps all its own content: create buttons, sales figures,
   a weekly sales chart and list shortcuts with counters. A site with the earlier separate "Sales Desk" pages loses them,
   and the Selling page is shown to every role again unless the site set its own roles on it.

@@ -12,10 +12,18 @@ document of its own and changes no standard flow.
   to the lists with a counter (orders in work, unpaid invoices, draft delivery notes, open quotations, active customers,
   items for sale). Everything the standard Selling page has stays below, unchanged, including its count of orders to
   deliver. Each user sees only the parts and the documents the user may read.
-- **The sales part comes back after an ERPNext update** that replaces the standard Selling page. A site owner's own
-  change to the sales part (a removed or renamed block) stays: the part is added again only when none of it is left on
-  the page. Uninstalling the app removes only the sales part; everything else on the Selling page, the site owner's
-  changes included, stays.
+- **A working start on the standard Home page** («Головна»): on top, buttons to create an order, an invoice, a payment
+  received or an order to a supplier; figures for the default company (sales and money received this month, what
+  customers owe, purchases this month, what the business owes suppliers) and the total stock value of all companies,
+  each opening the list behind it; what needs attention, each with a counter that opens the same list (overdue
+  customer and supplier invoices, draft invoices, orders to deliver, orders to receive, pending purchase requests); a
+  chart of sales by month of all companies; and links to the Selling, Buying, Stock and Accounting pages. Everything
+  the standard Home page has stays below, unchanged. Each user sees only the parts and the documents the user may
+  read; the page links are shown to everyone.
+- **The app's part of the Selling and Home pages comes back after an ERPNext update** that replaces a standard page. A
+  site owner's own change to that part (a removed or renamed block) stays: the part is added again only when none of
+  it is left on the page. Uninstalling the app removes only its part; everything else on the two pages, the site
+  owner's changes included, stays. A site that has the app already gets the Home part with the update.
 - **A site with the earlier separate "Sales Desk" pages** gets the sales part on the Selling page with this update; the
   earlier pages are removed, and the Selling page is shown to everyone again unless the site set its own roles on it.
 - **Payment Entry list:** the list shows the accounts the money moves from and to, and the cheque or reference number
