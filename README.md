@@ -6,22 +6,17 @@ document of its own and changes no standard flow.
 
 ## What it does
 
-- **A "Sales Desk" home page** in the Desk menu: buttons to create an order, an invoice, a quotation or a customer;
-  figures for the default company (sales this month and today, the unpaid amount, orders to deliver, overdue
-  invoices), each opening the list behind it; a chart of sales by week; and shortcuts to the lists with a counter
-  (orders in work, unpaid invoices, draft delivery notes, open quotations, active customers, items for sale). Each user
-  sees only the parts and the documents the user may read.
-- **A "Reference and Reports" page** under it, with four groups: Documents (customers, quotations, sales orders,
-  delivery notes, sales invoices), Goods (items, price lists, pricing rules), Reports (sales analytics, sales register,
-  accounts receivable and its summary, gross profit) and Settings (customer groups, territories, sales persons,
-  selling settings).
-- **A site's own edit of the "Sales Desk" page made before this update is replaced by the new home page**, as Frappe
-  does with every standard page that an update changes.
-- **The standard Selling workspace stays.** On install it is shown only to users with the System Manager role; a
-  Workspace Manager can show it to everyone again by removing that role in its settings. A site that has already set
-  roles on it keeps them. Uninstalling the app clears its roles only when they are exactly System Manager. An ERPNext
-  upgrade that ships a new version of that workspace may reset its roles, so it shows for everyone again; the app does
-  not hide it a second time.
+- **The sales part of the standard Selling page** («Продаж») in the Desk menu, the one sales menu item: on top, buttons
+  to create an order, an invoice, a quotation or a customer; figures for the default company (sales this month and
+  today, the unpaid amount, overdue invoices), each opening the list behind it; a chart of sales by week; and shortcuts
+  to the lists with a counter (orders in work, unpaid invoices, draft delivery notes, open quotations, active customers,
+  items for sale). Everything the standard Selling page has stays below, unchanged, including its count of orders to
+  deliver. Each user sees only the parts and the documents the user may read.
+- **The sales part is added again with every update** of the site: an ERPNext update may replace the standard Selling
+  page, and a part a site owner removed from the page comes back with the next update. Uninstalling the app removes
+  only what it added, and the Selling page is as ERPNext ships it.
+- **A site with the earlier separate "Sales Desk" pages** gets the sales part on the Selling page with this update; the
+  earlier pages are removed, and the Selling page is shown to everyone again unless the site set its own roles on it.
 - **Payment Entry list:** the list shows the accounts the money moves from and to, and the cheque or reference number
   is a standard filter.
 - **Sales lists:** the Sales Order list shows next to the standard status (delivery and billing) the payment of each
