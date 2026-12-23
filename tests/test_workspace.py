@@ -11,7 +11,7 @@ import pytest
 
 import sales_desk
 from sales_desk import home, selling
-from sales_desk.workspace import missing_rows, row_filters
+from sales_desk.workspace import link, missing_rows, row_filters, shortcut_names, without_unchanged
 
 APP = Path(sales_desk.__file__).parent
 MODULE = APP / "sales_desk"
@@ -22,7 +22,7 @@ STOCK = [
 	{"id": "x7pLl-spS4", "type": "shortcut", "data": {"shortcut_name": "Item", "col": 3}},
 ]
 # Labels of stock ERPNext records and pages, which ERPNext translates itself.
-STOCK_LABELS = {"Total Stock Value", "Selling", "Buying", "Stock", "Accounting"}
+STOCK_LABELS = {"Total Stock Value"}
 SUBMITTED = ["docstatus", "=", 1]
 THIS_MONTH = ["posting_date", "Timespan", "this month"]
 
@@ -89,7 +89,7 @@ def test_only_the_missing_rows_are_added_and_only_the_apps_rows_are_removed():
 	assert doctype == "Workspace Shortcut" and key == "label"
 	assert missing_rows(rows, key, {"Orders", "Item"}) == [r for r in rows if r["label"] != "Orders"]
 	assert row_filters(rows[0], key) == {"label": "New Order", "link_to": "Sales Order", "doc_view": "New"}
-	assert row_filters(home.SECTIONS[0], key) == {"label": "Selling", "url": "/app/selling"}
+	assert row_filters(link("Selling", "/app/selling"), key) == {"label": "Selling", "url": "/app/selling"}
 	assert row_filters(selling.NUMBER_CARDS[0], "number_card_name") == {
 		"number_card_name": "Sales Desk Sales This Month"
 	}
@@ -223,7 +223,7 @@ def test_each_home_counter_is_the_filter_of_the_list_it_opens():
 	assert counters(home.PART) == {
 		"Customer invoices": ("Sales Invoice", {"status": ["in", ["Overdue", "Overdue and Discounted"]]}),
 		"Supplier invoices": ("Purchase Invoice", {"status": "Overdue"}),
-		"Draft invoices": ("Sales Invoice", {"docstatus": 0}),
+		"Draft invoices": ("Sales Invoice", {"status": "Draft"}),
 		"Customer orders": ("Sales Order", {"status": ["in", ["To Deliver and Bill", "To Deliver"]]}),
 		"Orders to suppliers": ("Purchase Order", {"status": ["in", ["To Receive and Bill", "To Receive"]]}),
 		"Purchase requests": ("Material Request", {"status": "Pending"}),
@@ -238,13 +238,18 @@ def test_each_home_counter_is_the_filter_of_the_list_it_opens():
 	]
 
 
-def test_the_home_sections_open_the_stock_module_pages():
-	assert [(s["type"], s["label"], s["url"]) for s in home.SECTIONS] == [
-		("URL", "Selling", "/app/selling"),
-		("URL", "Buying", "/app/buying"),
-		("URL", "Stock", "/app/stock"),
-		("URL", "Accounting", "/app/accounting"),
-	]
+def test_the_home_has_no_links_to_the_module_pages():
+	# A link is shown to every user, also to one who may not open the page; the sidebar has the pages.
+	assert not [s for s in home.PART.shortcuts if s["type"] == "URL"]
+
+
+def test_only_the_blocks_left_as_listed_are_removed():
+	listed = [{"id": "a", "type": "shortcut", "data": {"shortcut_name": "A", "col": 3}}]
+	changed = [{"id": "a", "type": "shortcut", "data": {"shortcut_name": "A", "col": 6}}]
+	assert json.loads(without_unchanged(json.dumps(listed + STOCK), listed)) == STOCK
+	assert without_unchanged(json.dumps(changed + STOCK), listed) is None
+	assert without_unchanged(None, listed) is None
+	assert shortcut_names(json.dumps(changed + STOCK)) == {"A", "Item"}
 
 
 def test_the_home_figures_reuse_the_selling_cards_and_the_stock_value_card():
@@ -294,8 +299,6 @@ def test_the_home_layout_follows_the_design():
 		("header", 12),
 		*[("shortcut", 4)] * 6,
 		("chart", 12),
-		("header", 12),
-		*[("shortcut", 3)] * 4,
 	]
 	headers = [re.sub(r"<[^>]+>", "", text) for text in laid_out(home.PART, "header", "text")]
-	assert headers == ["Daily work", "Needs attention", "Sections"]
+	assert headers == ["Daily work", "Needs attention"]

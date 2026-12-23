@@ -10,10 +10,9 @@ from frappe.desk.desktop import get_desktop_page
 from frappe.desk.doctype.dashboard_chart.dashboard_chart import get as get_chart
 from frappe.desk.doctype.number_card.number_card import get_result
 
-from sales_desk.home import ATTENTION, CHARTS, DAILY, NUMBER_CARDS, PART, SECTIONS
+from sales_desk.home import ATTENTION, CHARTS, DAILY, NUMBER_CARDS, PART
 from tests.stock_workspace import shipped
 
-SECTION_LABELS = [s["label"] for s in SECTIONS]
 COMPANY = 'frappe.defaults.get_user_default("Company")'
 
 
@@ -120,7 +119,7 @@ def test_a_sales_user_sees_orders_and_stock_but_no_money():
 	# A Sales User reads sales orders and bins, but no invoices, payments, purchase orders or material requests.
 	login("sd-start-sales@example.com", "Sales User")
 	result = page()
-	assert ours(result["shortcuts"], PART.shortcuts) == ["New Order", "Customer orders", *SECTION_LABELS]
+	assert ours(result["shortcuts"], PART.shortcuts) == ["New Order", "Customer orders"]
 	assert beside_stock(result["number_cards"], "number_cards") == ["Total Stock Value"]
 	assert not beside_stock(result["charts"], "charts")
 	assert_figures_and_counters_match_their_lists(result)
@@ -135,7 +134,6 @@ def test_a_stock_user_sees_the_orders_both_ways_and_the_purchase_requests():
 		"Customer orders",
 		"Orders to suppliers",
 		"Purchase requests",
-		*SECTION_LABELS,
 	]
 	assert beside_stock(result["number_cards"], "number_cards") == ["Total Stock Value"]
 	assert not beside_stock(result["charts"], "charts")
@@ -152,12 +150,12 @@ def test_an_accounts_user_sees_the_money():
 	assert_figures_and_counters_match_their_lists(result)
 
 
-def test_a_user_with_none_of_these_rights_gets_nothing_of_the_part_but_the_section_links():
+def test_a_user_with_none_of_these_rights_gets_nothing_of_the_part():
 	login("sd-start-none@example.com", "Projects User")
 	try:
 		result = page()
 	except frappe.PermissionError:
 		return  # the page itself is not open to the user
-	assert ours(result["shortcuts"], PART.shortcuts) == SECTION_LABELS  # a URL shortcut is shown to everyone
+	assert not ours(result["shortcuts"], PART.shortcuts)
 	assert not beside_stock(result["number_cards"], "number_cards")
 	assert not beside_stock(result["charts"], "charts")

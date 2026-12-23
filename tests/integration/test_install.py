@@ -40,12 +40,7 @@ def assert_the_apps_part_is_on_top_once(part):
 		have = [row.get(key) for row in doc.get(fieldname)]
 		for row in rows:
 			assert have.count(row[key]) == 1, row[key]
-			if row.get("type") == "URL":  # a stock module page
-				assert frappe.db.exists("Workspace", row["label"]) and row["url"] == "/app/" + frappe.scrub(
-					row["label"]
-				), row["label"]
-			else:
-				assert frappe.db.exists(TARGETS[fieldname], row.get("link_to") or row[key]), row[key]
+			assert frappe.db.exists(TARGETS[fieldname], row.get("link_to") or row[key]), row[key]
 
 
 def test_the_app_is_installed():

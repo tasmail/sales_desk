@@ -17,9 +17,8 @@ document of its own and changes no standard flow.
   customers owe, purchases this month, what the business owes suppliers) and the total stock value of all companies,
   each opening the list behind it; what needs attention, each with a counter that opens the same list (overdue
   customer and supplier invoices, draft invoices, orders to deliver, orders to receive, pending purchase requests); a
-  chart of sales by month of all companies; and links to the Selling, Buying, Stock and Accounting pages. Everything
-  the standard Home page has stays below, unchanged. Each user sees only the parts and the documents the user may
-  read; the page links are shown to everyone.
+  chart of sales by month of all companies. Everything the standard Home page has stays below, unchanged. Each user
+  sees only the parts and the documents the user may read.
 - **The app's part of the Selling and Home pages comes back after an ERPNext update** that replaces a standard page. A
   site owner's own change to that part (a removed or renamed block) stays: the part is added again only when none of
   it is left on the page. Uninstalling the app removes only its part; everything else on the two pages, the site
