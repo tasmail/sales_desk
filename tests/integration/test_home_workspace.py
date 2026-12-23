@@ -40,10 +40,12 @@ def ours(widgets, rows):
 	return [row["label"] for row in rows if row["label"] in have]
 
 
-def figures():
+def figures(visible):
 	"""Each visible figure of the app's part: (shown value, sum over the list it opens)."""
 	result = {}
 	for row in NUMBER_CARDS:
+		if row["label"] not in visible:
+			continue
 		card = frappe.get_doc("Number Card", row["number_card_name"])
 		filters = list_filters(card)
 		listed = frappe.get_list(
@@ -67,10 +69,8 @@ def counts(visible):
 
 
 def assert_figures_and_counters_match_their_lists(result):
-	shown = labels(result["number_cards"])
-	for label, (value, listed) in figures().items():
-		if label in shown:
-			assert value == pytest.approx(listed), label
+	for label, (value, listed) in figures(labels(result["number_cards"])).items():
+		assert value == pytest.approx(listed), label
 	for label, (count, listed) in counts(labels(result["shortcuts"])).items():
 		assert count == listed, label
 
