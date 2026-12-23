@@ -49,9 +49,10 @@ def test_the_cards_and_the_chart_are_installed_and_read_data():
 
 
 def test_every_list_counter_reads_its_list():
-	for shortcut in frappe.get_doc("Workspace", HOME).shortcuts:
-		if shortcut.stats_filter:
-			assert get_count(shortcut.link_to, filters=json.loads(shortcut.stats_filter)) >= 0
+	# Only the app's: the stock counters are expressions the browser evaluates, not JSON.
+	for shortcut in SHORTCUTS:
+		if shortcut.get("stats_filter"):
+			assert get_count(shortcut["link_to"], filters=json.loads(shortcut["stats_filter"])) >= 0
 
 
 def login(email, role):
@@ -78,7 +79,8 @@ def test_a_user_who_reads_nothing_of_selling_does_not_get_the_page():
 def test_a_sales_user_gets_one_sales_page():
 	sidebar = login("sd-home-sales@example.com", "Sales User")
 	assert HOME in sidebar and not set(OLD_PAGES) & set(sidebar)
-	assert our_labels(page()["shortcuts"]) == OURS
+	# A Sales User reads no sales invoices.
+	assert our_labels(page()["shortcuts"]) == [s for s in OURS if s not in ("New Invoice", "Invoices")]
 
 
 def test_a_user_sees_only_what_the_user_may_read():
@@ -95,9 +97,9 @@ def test_a_user_sees_only_what_the_user_may_read():
 		"Goods",
 	]
 	assert not result["number_cards"]["items"]
-	for shortcut in frappe.get_doc("Workspace", HOME).shortcuts:
-		if shortcut.stats_filter and shortcut.label in labels(result["shortcuts"]):
-			assert get_count(shortcut.link_to, filters=json.loads(shortcut.stats_filter)) >= 0
+	for shortcut in SHORTCUTS:
+		if shortcut.get("stats_filter") and shortcut["label"] in labels(result["shortcuts"]):
+			assert get_count(shortcut["link_to"], filters=json.loads(shortcut["stats_filter"])) >= 0
 
 
 def test_the_administrator_sees_the_whole_page_the_stock_part_included():

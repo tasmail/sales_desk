@@ -3,4 +3,4 @@
 try:
 	import frappe  # noqa: F401
 except ImportError:
-	collect_ignore = ["integration", "uninstalled"]
+	collect_ignore = ["integration", "uninstalled", "upgraded"]
