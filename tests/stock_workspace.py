@@ -27,6 +27,8 @@ def is_ours(part, fieldname, row):
 	if fieldname not in part.tables:
 		return False
 	_doctype, rows, key = part.tables[fieldname]
+	if row.get(key) in {r.get(key) for r in shipped(part)[fieldname]}:
+		return False  # a row ERPNext ships itself (the stock value card of Home in ERPNext 16) is stock
 	return any(all(row.get(f) == v for f, v in row_filters(ours, key).items()) for ours in rows)
 
 
@@ -39,7 +41,8 @@ def assert_stock_intact(part, exact=False):
 		assert not part.block_ids & {b.get("id") for b in blocks}
 	assert [b for b in blocks if b.get("id") not in part.block_ids] == json.loads(stock["content"])
 	for fieldname, rows in stock.items():
-		if not isinstance(rows, list):
+		# only the tables of the Workspace DocType: the file of ERPNext 16 also carries a list that is not one (`sidebar_items`)
+		if not isinstance(rows, list) or not site.meta.get_field(fieldname):
 			continue
 		have = [row.as_dict() for row in site.get(fieldname)]
 		if exact:

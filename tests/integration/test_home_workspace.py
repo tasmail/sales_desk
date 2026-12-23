@@ -40,6 +40,12 @@ def ours(widgets, rows):
 	return [row["label"] for row in rows if row["label"] in have]
 
 
+def beside_stock(widgets, fieldname):
+	"""The labels of the widgets but those only ERPNext ships on the page (ERPNext 16 has cards and charts of its own there)."""
+	stock = {r["label"] for r in shipped(PART)[fieldname]} - {r["label"] for r in PART.tables[fieldname][1]}
+	return [label for label in labels(widgets) if label not in stock]
+
+
 def figures(visible):
 	"""Each visible figure of the app's part: (shown value, sum over the list it opens)."""
 	result = {}
@@ -93,11 +99,13 @@ def test_the_administrator_sees_the_whole_page_the_stock_part_included():
 	home = frappe.get_doc("Workspace", PART.workspace)
 	assert labels(result["shortcuts"]) == [s.label for s in home.shortcuts]
 	assert ours(result["shortcuts"], PART.shortcuts) == [s["label"] for s in PART.shortcuts]
-	assert labels(result["number_cards"]) == [c["label"] for c in NUMBER_CARDS]
-	assert labels(result["charts"]) == [c["label"] for c in CHARTS]
+	# as a set: the layout orders the cards, and the row ERPNext 16 ships itself keeps its own place in the table
+	assert set(beside_stock(result["number_cards"], "number_cards")) == {c["label"] for c in NUMBER_CARDS}
+	assert beside_stock(result["charts"], "charts") == [c["label"] for c in CHARTS]
 	stock = [s["label"] for s in shipped(PART)["shortcuts"]]
 	assert [label for label in labels(result["shortcuts"]) if label in stock] == stock
-	assert result["cards"]["items"]  # the stock link cards
+	# the stock link cards (the Home of ERPNext 16 ships none)
+	assert bool(result["cards"]["items"]) == bool(shipped(PART)["links"])
 	assert_figures_and_counters_match_their_lists(result)
 
 
@@ -113,8 +121,8 @@ def test_a_sales_user_sees_orders_and_stock_but_no_money():
 	login("sd-start-sales@example.com", "Sales User")
 	result = page()
 	assert ours(result["shortcuts"], PART.shortcuts) == ["New Order", "Customer orders", *SECTION_LABELS]
-	assert labels(result["number_cards"]) == ["Total Stock Value"]
-	assert not result["charts"]["items"]
+	assert beside_stock(result["number_cards"], "number_cards") == ["Total Stock Value"]
+	assert not beside_stock(result["charts"], "charts")
 	assert_figures_and_counters_match_their_lists(result)
 
 
@@ -129,8 +137,8 @@ def test_a_stock_user_sees_the_orders_both_ways_and_the_purchase_requests():
 		"Purchase requests",
 		*SECTION_LABELS,
 	]
-	assert labels(result["number_cards"]) == ["Total Stock Value"]
-	assert not result["charts"]["items"]
+	assert beside_stock(result["number_cards"], "number_cards") == ["Total Stock Value"]
+	assert not beside_stock(result["charts"], "charts")
 	assert_figures_and_counters_match_their_lists(result)
 
 
@@ -139,8 +147,8 @@ def test_an_accounts_user_sees_the_money():
 	result = page()
 	daily = [s["label"] for s in DAILY]
 	assert ours(result["shortcuts"], DAILY) == [label for label in daily if label != "Order from Supplier"]
-	assert labels(result["number_cards"]) == [c["label"] for c in NUMBER_CARDS[:5]]
-	assert labels(result["charts"]) == [c["label"] for c in CHARTS]
+	assert beside_stock(result["number_cards"], "number_cards") == [c["label"] for c in NUMBER_CARDS[:5]]
+	assert beside_stock(result["charts"], "charts") == [c["label"] for c in CHARTS]
 	assert_figures_and_counters_match_their_lists(result)
 
 
@@ -151,5 +159,5 @@ def test_a_user_with_none_of_these_rights_gets_nothing_of_the_part_but_the_secti
 	except frappe.PermissionError:
 		return  # the page itself is not open to the user
 	assert ours(result["shortcuts"], PART.shortcuts) == SECTION_LABELS  # a URL shortcut is shown to everyone
-	assert not result["number_cards"]["items"]
-	assert not result["charts"]["items"]
+	assert not beside_stock(result["number_cards"], "number_cards")
+	assert not beside_stock(result["charts"], "charts")

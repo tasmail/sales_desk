@@ -32,7 +32,7 @@ Nothing is pushed to `main`; check a PR with `gh pr view <n> --json state,headRe
 
 ## Code conventions
 
-- Frappe v15 and ERPNext v15 only, flit, Python `>=3.10`; `dependencies = []` in `pyproject.toml`; optional apps are
+- Frappe and ERPNext v15 and v16, flit, Python `>=3.10`; `dependencies = []` in `pyproject.toml`; optional apps are
   checked with `frappe.get_installed_apps()` and never imported.
 - **Tabs**, line length 110 (`ruff format`). Commit messages: one imperative English sentence.
 - Logic that needs no Frappe is unit-tested without a bench; the Frappe files stay thin, are omitted from the coverage

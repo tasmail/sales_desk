@@ -6,14 +6,24 @@ import json
 import frappe
 import pytest
 from frappe.client import get_count
-from frappe.desk.desktop import get_desktop_page, get_workspace_sidebar_items
+from frappe.desk.desktop import get_desktop_page
 from frappe.desk.doctype.dashboard_chart.dashboard_chart import get as get_chart
 from frappe.desk.doctype.number_card.number_card import get_result
 
-from sales_desk.selling import CHARTS, NUMBER_CARDS, SHORTCUTS, WORKSPACE
+from sales_desk.selling import CHARTS, NUMBER_CARDS, PART, SHORTCUTS, WORKSPACE
+from tests.stock_workspace import shipped
+
+try:
+	from frappe.desk.desktop import get_workspace_sidebar_items  # Frappe 15
+except ImportError:
+	# Frappe 16 renamed it and keeps its answer for the request; the tests are one long request, so they call the plain function
+	from frappe.desk.desktop import get_workspaces
+
+	get_workspace_sidebar_items = get_workspaces.__wrapped__
 
 HOME = WORKSPACE
 OURS = [s["label"] for s in SHORTCUTS]
+OUR_CARDS = [c["label"] for c in NUMBER_CARDS]
 OLD_PAGES = ("Sales Desk", "Reference and Reports")
 
 
@@ -69,11 +79,14 @@ def login(email, role):
 	return [p["name"] for p in get_workspace_sidebar_items()["pages"]]
 
 
-def test_a_user_who_reads_nothing_of_selling_does_not_get_the_page():
+def test_a_user_who_reads_nothing_of_selling_gets_nothing_of_the_page():
 	sidebar = login("sd-home-projects@example.com", "Projects User")
-	assert HOME not in sidebar
-	with pytest.raises(frappe.PermissionError):
-		page()
+	if HOME in sidebar:  # Frappe 16 lists a workspace without roles for every user: the page opens empty
+		result = page()
+		assert not any(result[kind]["items"] for kind in ("shortcuts", "number_cards", "charts", "cards"))
+	else:
+		with pytest.raises(frappe.PermissionError):
+			page()
 
 
 def test_a_sales_user_gets_one_sales_page():
@@ -96,7 +109,7 @@ def test_a_user_sees_only_what_the_user_may_read():
 		"Customers",
 		"Goods",
 	]
-	assert not result["number_cards"]["items"]
+	assert not set(OUR_CARDS) & set(labels(result["number_cards"]))  # the app's cards count sales invoices
 	for shortcut in SHORTCUTS:
 		if shortcut.get("stats_filter") and shortcut["label"] in labels(result["shortcuts"]):
 			assert get_count(shortcut["link_to"], filters=json.loads(shortcut["stats_filter"])) >= 0
@@ -106,7 +119,9 @@ def test_the_administrator_sees_the_whole_page_the_stock_part_included():
 	result = page()
 	home = frappe.get_doc("Workspace", HOME)
 	assert labels(result["shortcuts"]) == [s.label for s in home.shortcuts]
-	assert labels(result["number_cards"]) == [c["label"] for c in NUMBER_CARDS]
+	assert labels(result["number_cards"]) == [c.label for c in home.number_cards]
+	assert [label for label in labels(result["number_cards"]) if label in OUR_CARDS] == OUR_CARDS
 	assert labels(result["charts"]) == [c.label for c in home.charts]
-	assert "Weekly Sales" in labels(result["charts"]) and "Sales Order Trends" in labels(result["charts"])
+	stock_charts = {c["label"] for c in shipped(PART)["charts"]}
+	assert stock_charts and {"Weekly Sales", *stock_charts} <= set(labels(result["charts"]))
 	assert result["cards"]["items"]  # the stock link cards

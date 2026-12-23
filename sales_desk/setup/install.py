@@ -9,6 +9,9 @@ standard files of the module "Sales Desk": `bench migrate` syncs them, and the u
 every Property Setter of that module.
 """
 
+import json
+from pathlib import Path
+
 import frappe
 
 from sales_desk import home, selling
@@ -72,7 +75,10 @@ def shrink_stock_workspace(part):
 	if not frappe.db.exists("Workspace", part.workspace):
 		return
 	for fieldname, (doctype, rows, key) in part.tables.items():
+		stock = stock_keys(part.workspace, fieldname, key)
 		for row in rows:
+			if row[key] in stock:
+				continue  # ERPNext ships this row itself (the stock value card of Home in ERPNext 16): it stays
 			frappe.db.delete(
 				doctype,
 				{
@@ -86,6 +92,16 @@ def shrink_stock_workspace(part):
 	if content:
 		frappe.db.set_value("Workspace", part.workspace, "content", content, update_modified=False)
 	clear_workspace_cache(part.workspace)
+
+
+def stock_keys(workspace, fieldname, key):
+	"""The identifying values of the rows the workspace has in the file its own app ships."""
+	slug = frappe.scrub(workspace)
+	module = frappe.db.get_value("Workspace", workspace, "module")
+	path = Path(frappe.get_module_path(module), "workspace", slug, f"{slug}.json")
+	if not path.exists():
+		return set()
+	return {row.get(key) for row in json.loads(path.read_text(encoding="utf-8")).get(fieldname) or []}
 
 
 def child_rows(workspace, doctype, fieldname, fields):
