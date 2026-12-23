@@ -5,7 +5,7 @@ import pytest
 
 from sales_desk.patches import add_sales_list_filters, move_home_to_selling
 from sales_desk.selling import BLOCKS, TABLES, WORKSPACE
-from sales_desk.settings import LIST_SETTINGS, MODULE, SALES_LIST_SETTINGS
+from sales_desk.settings import LIST_SETTINGS, MODULE, SALES_LIST_SETTINGS, wanted
 from sales_desk.setup import install
 from tests.stock_selling import assert_stock_intact, shipped
 
@@ -164,9 +164,8 @@ def test_a_site_setting_is_not_overwritten():
 
 
 @pytest.fixture
-def print_formats(monkeypatch):
+def print_formats():
 	"""Stand-ins for the formats of `ua_documents`, which is not installed here."""
-	monkeypatch.setattr(frappe, "get_installed_apps", lambda *a, **k: ["frappe", "erpnext", "ua_documents"])
 	for doctype, name in (
 		("Sales Invoice", "UA Payment Invoice"),
 		("Sales Order", "UA Payment Invoice for Order"),
@@ -183,6 +182,8 @@ def print_formats(monkeypatch):
 
 
 def test_the_print_formats_become_the_default_only_where_the_site_has_none(print_formats):
+	# ERPNext 16 sets a default format of its own for the sales documents of every site; ERPNext 15 sets none.
+	had = frappe.get_meta("Sales Invoice").default_print_format
 	frappe.make_property_setter(
 		{
 			"doctype": "Sales Order",
@@ -192,13 +193,17 @@ def test_the_print_formats_become_the_default_only_where_the_site_has_none(print
 		},
 		is_system_generated=False,
 	)
-	install.apply_settings()
+	# The settings of a site that has `ua_documents`. The list of installed apps is not replaced: Frappe 16 loads the
+	# hooks of every app in it.
+	enabled = set(frappe.get_all("Print Format", filters={"disabled": 0}, pluck="name"))
+	install.apply_settings(wanted([*frappe.get_installed_apps(), "ua_documents"], enabled))
 	for doctype in ("Sales Invoice", "Sales Order", "Delivery Note"):
 		frappe.clear_cache(doctype=doctype)
-	assert frappe.get_meta("Sales Invoice").default_print_format == "UA Payment Invoice"
+	assert frappe.get_meta("Sales Invoice").default_print_format == (had or "UA Payment Invoice")
 	assert frappe.get_meta("Sales Order").default_print_format == "Standard"
-	assert not frappe.get_meta("Delivery Note").default_print_format  # its format does not exist here
-	assert ours("Sales Invoice", "default_print_format") and not ours("Sales Order", "default_print_format")
+	assert not ours("Delivery Note", "default_print_format")  # its format does not exist here
+	assert bool(ours("Sales Invoice", "default_print_format")) == (not had)
+	assert not ours("Sales Order", "default_print_format")
 
 
 def test_the_patch_adds_only_the_missing_sales_list_filters():
