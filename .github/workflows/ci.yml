@@ -80,9 +80,30 @@ jobs:
           bench new-site test_site --db-root-username root --db-root-password ci-throwaway --admin-password admin --no-mariadb-socket --mariadb-user-host-login-scope='%'
           bench --site test_site install-app erpnext
           bench --site test_site execute erpnext.setup.utils.before_tests
-          bench get-app --skip-assets sales_desk "$GITHUB_WORKSPACE"
-          bench --site test_site install-app sales_desk
           ./env/bin/pip install pytest==9.2.0
+      - name: Upgrade from main, migrate twice, uninstall
+        # The previous version of the app from `main` is installed first, then the code of this change is migrated in.
+        working-directory: /home/runner/frappe-bench/sites
+        env:
+          SD_SITE: test_site
+          SD_SITES_PATH: /home/runner/frappe-bench/sites
+        run: |
+          (cd .. && bench get-app --skip-assets sales_desk "$GITHUB_WORKSPACE")
+          app=../apps/sales_desk
+          head=$(git -C $app rev-parse HEAD)
+          git -C $app fetch -q --depth 1 https://github.com/tasmail/sales_desk main
+          git -C $app checkout -q FETCH_HEAD
+          (cd .. && bench --site test_site install-app sales_desk)
+          git -C $app checkout -q "$head"
+          (cd .. && bench --site test_site migrate)
+          ../env/bin/python -m pytest $app/tests/upgraded -v
+          (cd .. && bench --site test_site migrate)
+          ../env/bin/python -m pytest $app/tests/upgraded -v
+          (cd .. && bench --site test_site uninstall-app sales_desk --yes --no-backup)
+          ../env/bin/python -m pytest $app/tests/uninstalled -v
+      - name: Fresh install
+        working-directory: /home/runner/frappe-bench
+        run: bench --site test_site install-app sales_desk
       - name: Integration tests
         # Frappe finds its log folder from the working directory: run from the bench's `sites` folder.
         working-directory: /home/runner/frappe-bench/sites

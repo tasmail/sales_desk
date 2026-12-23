@@ -9,9 +9,12 @@ app_license = "AGPL-3.0-or-later"
 
 required_apps = ["erpnext"]
 
-# Once, on install: the stock Selling workspace is hidden from users without the System Manager role (shown again on
-# uninstall), and the standard list and print settings are applied where the site has none of its own.
+# On install and after every migrate (an ERPNext upgrade may replace the stock workspace): the app's shortcuts, number
+# cards and chart are added on top of the stock Selling workspace when it has none of them; the uninstall removes only
+# those. Once,
+# on install: the standard list and print settings are applied where the site has none of its own.
 after_install = "sales_desk.setup.install.after_install"
+after_migrate = "sales_desk.setup.install.after_migrate"
 before_uninstall = "sales_desk.setup.install.before_uninstall"
 
 # The catalog dialog (a "Catalog" button on the item table) and the simplified form with the summary card of a

@@ -9,15 +9,6 @@ from typing import NamedTuple
 
 MODULE = "Sales Desk"
 
-# The app's own pages, child first. Frappe v15 shows a workspace of a module only to users who may read a DocType of that
-# module (and lets a Module Profile hide it); this module has no DocType, so the pages belong to the stock "Selling"
-# module, and the uninstall removes them by name.
-WORKSPACES = ("Reference and Reports", "Sales Desk")
-
-# The stock workspace stays; only users without this role stop seeing it, and removing the role brings it back.
-STOCK_WORKSPACE = "Selling"
-STOCK_WORKSPACE_ROLE = "System Manager"
-
 # The Ukrainian print formats of the `ua_documents` app, made the default of their documents.
 PRINT_FORMAT_APP = "ua_documents"
 PRINT_FORMATS = {

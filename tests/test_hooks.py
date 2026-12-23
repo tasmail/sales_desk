@@ -10,11 +10,12 @@ def test_the_app_needs_erpnext_and_is_agpl():
 	assert hooks.app_publisher == "Andrii Tkachenko"
 
 
-def test_the_settings_are_applied_on_install_only():
-	# A migrate must not undo a site owner's "Reset to Defaults" or role change.
+def test_the_install_migrate_and_uninstall_steps():
+	# A migrate only re-adds the app's part of the stock workspace (see the integration tests): it must not undo a site
+	# owner's "Reset to Defaults".
 	assert hooks.after_install == "sales_desk.setup.install.after_install"
+	assert hooks.after_migrate == "sales_desk.setup.install.after_migrate"
 	assert hooks.before_uninstall == "sales_desk.setup.install.before_uninstall"
-	assert not hasattr(hooks, "after_migrate")
 
 
 def test_the_translations_have_two_columns():

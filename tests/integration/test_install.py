@@ -1,15 +1,13 @@
+import json
+
 import frappe
 import pytest
 
-from sales_desk.patches import add_sales_list_filters
-from sales_desk.settings import (
-	LIST_SETTINGS,
-	MODULE,
-	SALES_LIST_SETTINGS,
-	STOCK_WORKSPACE,
-	STOCK_WORKSPACE_ROLE,
-)
+from sales_desk.patches import add_sales_list_filters, move_home_to_selling
+from sales_desk.selling import BLOCKS, TABLES, WORKSPACE
+from sales_desk.settings import LIST_SETTINGS, MODULE, SALES_LIST_SETTINGS
 from sales_desk.setup import install
+from tests.stock_selling import assert_stock_intact, shipped
 
 
 def roles(workspace):
@@ -22,44 +20,124 @@ def ours(doctype, prop):
 	)
 
 
+def state():
+	"""The stock workspace as stored: its content, its child rows and `modified`."""
+	doc = frappe.get_doc("Workspace", WORKSPACE)
+	rows = {f: [r.as_dict() for r in doc.get(f)] for f in TABLES}
+	return doc.content, rows, doc.modified
+
+
+def assert_the_apps_part_is_on_top_once():
+	doc = frappe.get_doc("Workspace", WORKSPACE)
+	assert json.loads(doc.content)[: len(BLOCKS)] == list(BLOCKS)
+	for fieldname, (_doctype, rows, key) in TABLES.items():
+		have = [row.get(key) for row in doc.get(fieldname)]
+		for row in rows:
+			assert have.count(row[key]) == 1, row[key]
+			target = {"shortcuts": "DocType", "number_cards": "Number Card", "charts": "Dashboard Chart"}[
+				fieldname
+			]
+			assert frappe.db.exists(target, row.get("link_to") or row[key]), row[key]
+
+
 def test_the_app_is_installed():
 	assert "sales_desk" in frappe.get_installed_apps()
 	assert frappe.db.exists("Module Def", "Sales Desk")
 
 
-def test_the_home_and_its_child_page_exist_and_the_stock_one_is_for_the_role_only():
-	home = frappe.get_doc("Workspace", "Sales Desk")
-	child = frappe.get_doc("Workspace", "Reference and Reports")
-	for workspace in (home, child):
-		assert workspace.module == "Selling" and workspace.public == 1 and not workspace.roles
-	assert child.parent_page == "Sales Desk" and not home.links
-	assert [link.label for link in child.links if link.type == "Card Break"] == [
-		"Documents",
-		"Goods",
-		"Reports",
-		"Settings",
+def test_there_is_one_sales_page_the_stock_one_with_the_apps_part_on_top_for_everyone():
+	for name in move_home_to_selling.OLD_PAGES:
+		assert not frappe.db.exists("Workspace", name), name
+	assert not frappe.db.exists("Number Card", move_home_to_selling.OLD_CARD)
+	assert roles(WORKSPACE) == []
+	assert_the_apps_part_is_on_top_once()
+
+
+def test_nothing_of_the_stock_workspace_is_lost():
+	assert_stock_intact()
+
+
+def test_the_apps_labels_are_not_stock_labels():
+	# A block finds its widget by label: the app's must never point at a stock row, or lose one.
+	stock = shipped()
+	for fieldname, (_doctype, rows, _key) in TABLES.items():
+		assert not {r["label"] for r in rows} & {r["label"] for r in stock[fieldname]}, fieldname
+
+
+def test_a_second_run_changes_nothing():
+	before = state()
+	install.after_migrate()
+	assert state() == before
+	assert frappe.get_doc("Workspace", WORKSPACE).modified == before[2]
+
+
+def test_a_block_and_row_the_site_owner_removed_stay_removed():
+	content = [
+		b
+		for b in json.loads(frappe.db.get_value("Workspace", WORKSPACE, "content"))
+		if b["id"] != "sd-chart-0"
 	]
-	for link in child.links:
-		if link.type == "Link":
-			assert frappe.db.exists(link.link_type, link.link_to), link.link_to
-	for shortcut in home.shortcuts:
-		assert frappe.db.exists("DocType", shortcut.link_to), shortcut.link_to
-	assert roles(STOCK_WORKSPACE) == [STOCK_WORKSPACE_ROLE]
+	frappe.db.set_value("Workspace", WORKSPACE, "content", json.dumps(content), update_modified=False)
+	frappe.db.delete("Workspace Chart", {"parent": WORKSPACE, "chart_name": "Sales Desk Weekly Sales"})
+	before = state()
+	install.after_migrate()
+	assert state() == before
+	assert_stock_intact()
 
 
-def test_the_stock_workspace_is_shown_again_and_its_own_roles_stay():
-	install.restore_stock_workspace()
-	assert roles(STOCK_WORKSPACE) == []
-	install.hide_stock_workspace()
-	assert roles(STOCK_WORKSPACE) == [STOCK_WORKSPACE_ROLE]
+def test_a_page_replaced_by_erpnext_gets_the_set_again_with_the_migrate():
+	# An ERPNext update re-imports the stock record: none of the app's rows and blocks is left.
+	install.shrink_stock_workspace()
+	install.after_migrate()
+	assert_the_apps_part_is_on_top_once()
+	assert_stock_intact()
 
-	workspace = frappe.get_doc("Workspace", STOCK_WORKSPACE)
-	workspace.roles = []
-	workspace.append("roles", {"role": "Sales User"})
-	workspace.save()
-	install.hide_stock_workspace()
-	install.restore_stock_workspace()
-	assert roles(STOCK_WORKSPACE) == ["Sales User"]
+
+def test_the_uninstall_step_leaves_exactly_the_stock_workspace():
+	install.shrink_stock_workspace()
+	assert_stock_intact(exact=True)
+	install.extend_stock_workspace()
+	assert_the_apps_part_is_on_top_once()
+	assert_stock_intact()
+
+
+def old_site(stock_roles):
+	"""A site installed before: the app's own pages and card, and roles on the stock workspace."""
+	install.shrink_stock_workspace()
+	for name, parent in (("Sales Desk", ""), ("Reference and Reports", "Sales Desk")):
+		frappe.get_doc(
+			{
+				"doctype": "Workspace",
+				"name": name,
+				"label": name,
+				"title": name,
+				"module": "Selling",
+				"public": 1,
+			}
+			| {"parent_page": parent, "content": "[]"}
+		).db_insert()
+	card = frappe.get_doc("Number Card", "Sales Desk Sales Today").as_dict()
+	frappe.get_doc(card | {"name": move_home_to_selling.OLD_CARD, "label": "Orders to Deliver"}).db_insert()
+	for idx, role in enumerate(stock_roles, 1):
+		frappe.get_doc(
+			{"doctype": "Has Role", "parenttype": "Workspace", "parentfield": "roles", "parent": WORKSPACE}
+			| {"role": role, "idx": idx}
+		).db_insert()
+
+
+def test_the_patch_moves_an_old_site_to_the_stock_workspace():
+	old_site(["System Manager"])
+	move_home_to_selling.execute()
+	move_home_to_selling.execute()  # idempotent
+	test_there_is_one_sales_page_the_stock_one_with_the_apps_part_on_top_for_everyone()
+	assert_stock_intact()
+
+
+def test_the_patch_keeps_the_sites_own_roles_on_the_stock_workspace():
+	old_site(["System Manager", "Sales User"])
+	move_home_to_selling.execute()
+	assert roles(WORKSPACE) == ["System Manager", "Sales User"]
+	assert_the_apps_part_is_on_top_once()
 
 
 def test_the_list_settings_are_applied():
@@ -70,7 +148,7 @@ def test_the_list_settings_are_applied():
 
 def test_a_migrate_does_not_bring_back_a_reset_setting():
 	frappe.db.delete("Property Setter", {"doc_type": "Payment Entry", "module": MODULE})
-	assert not frappe.get_hooks("after_migrate", app_name="sales_desk")
+	install.after_migrate()
 	assert not ours("Payment Entry", "in_list_view")
 
 
