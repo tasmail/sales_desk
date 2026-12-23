@@ -1,11 +1,15 @@
 """Run after `bench migrate` on a site that had the previous version of the app (its own "Sales Desk" pages, or the
-Selling part without the Home part), and again after a second migrate: the app's part once on each stock page, the
+Selling part without the Home part, or the earlier Home part), and again after a second migrate: the app's part once on each stock page, the
 old pages gone, nothing stock lost, and the stock records' `modified` untouched, so a newer workspace that ERPNext
 ships is still synced."""
+
+import json
 
 import frappe
 import pytest
 
+from sales_desk.home import PART as HOME
+from sales_desk.patches import update_home_part
 from sales_desk.patches.move_home_to_selling import OLD_CARD, OLD_PAGES
 from sales_desk.selling import PART as SELLING
 from sales_desk.setup.install import PARTS
@@ -26,3 +30,11 @@ def test_each_stock_page_has_the_apps_part_once_loses_nothing_and_is_not_marked_
 	assert_stock_intact(part)
 	stock = frappe.utils.get_datetime(shipped(part)["modified"])
 	assert frappe.db.get_value("Workspace", part.workspace, "modified") == stock
+
+
+def test_the_home_part_is_the_current_one():
+	home = frappe.get_doc("Workspace", HOME.workspace)
+	drafts = [row.stats_filter for row in home.shortcuts if row.label == "Draft invoices"]
+	assert [json.loads(f) for f in drafts] == [{"status": "Draft"}]
+	assert not {s["label"] for s in update_home_part.OLD_SECTIONS} & {row.label for row in home.shortcuts}
+	assert update_home_part.OLD_BLOCKS[0]["id"] not in {b.get("id") for b in json.loads(home.content)}

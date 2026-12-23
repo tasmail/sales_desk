@@ -4,3 +4,4 @@
 sales_desk.patches.remove_full_form_choice
 sales_desk.patches.add_sales_list_filters
 sales_desk.patches.move_home_to_selling
+sales_desk.patches.update_home_part

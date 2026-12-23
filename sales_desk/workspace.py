@@ -78,3 +78,19 @@ class Part:
 		blocks = json.loads(content or "[]")
 		kept = [b for b in blocks if b.get("id") not in self.block_ids]
 		return json.dumps(kept) if len(kept) != len(blocks) else None
+
+
+def without_unchanged(content, blocks):
+	"""The page content without those of `blocks` it still has exactly as listed, or None when it has none of them."""
+	page = json.loads(content or "[]")
+	kept = [b for b in page if b not in blocks]
+	return json.dumps(kept) if len(kept) != len(page) else None
+
+
+def shortcut_names(content):
+	"""The labels of the shortcuts the page lays out."""
+	return {
+		(b.get("data") or {}).get("shortcut_name")
+		for b in json.loads(content or "[]")
+		if b.get("type") == "shortcut"
+	}

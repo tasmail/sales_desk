@@ -1,12 +1,12 @@
 """The app's part of the stock "Home" workspace (see `sales_desk.workspace` for how a part is added and removed): the
-daily actions, the key figures of the default company, the documents that need attention, sales by month and the
-module pages. The stock blocks of the page stay below it.
+daily actions, the key figures of the default company, the documents that need attention and sales by month. The stock
+blocks of the page stay below it.
 
 Two of the figures are the app's Selling cards under another label; the stock value card and the monthly chart are
 ERPNext's own records. Each counter is the filter of the list it opens.
 """
 
-from sales_desk.workspace import Part, block, counter, header, link, shortcut
+from sales_desk.workspace import Part, block, counter, header, shortcut
 
 WORKSPACE = "Home"
 
@@ -25,7 +25,8 @@ ATTENTION = (
 		{"status": ["in", ["Overdue", "Overdue and Discounted"]]},
 	),
 	counter("Supplier invoices", "Purchase Invoice", "Red", "{} overdue", {"status": "Overdue"}),
-	counter("Draft invoices", "Sales Invoice", "Yellow", "{} not submitted", {"docstatus": 0}),
+	# by status, a filter field of the list: a list opened with `docstatus` 0 showed every invoice
+	counter("Draft invoices", "Sales Invoice", "Yellow", "{} not submitted", {"status": "Draft"}),
 	counter(
 		"Customer orders",
 		"Sales Order",
@@ -42,9 +43,7 @@ ATTENTION = (
 	),
 	counter("Purchase requests", "Material Request", "Grey", "{} pending", {"status": "Pending"}),
 )
-# The stock module pages, under their own (translated) names.
-SECTIONS = tuple(link(name, "/app/" + name.lower()) for name in ("Selling", "Buying", "Stock", "Accounting"))
-SHORTCUTS = DAILY + ATTENTION + SECTIONS
+SHORTCUTS = DAILY + ATTENTION
 
 NUMBER_CARDS = (
 	{"number_card_name": "Sales Desk Sales This Month", "label": "Sales This Month"},
@@ -73,8 +72,6 @@ BLOCKS = (
 	header("sd-home-head-1", "Needs attention"),
 	*_shortcuts("list", ATTENTION, 4),
 	*(block(f"sd-home-chart-{i}", "chart", 12, chart_name=c["label"]) for i, c in enumerate(CHARTS)),
-	header("sd-home-head-2", "Sections"),
-	*_shortcuts("page", SECTIONS, 3),
 )
 
 PART = Part(WORKSPACE, SHORTCUTS, NUMBER_CARDS, CHARTS, BLOCKS)
