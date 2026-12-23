@@ -10,7 +10,8 @@ app_license = "AGPL-3.0-or-later"
 required_apps = ["erpnext"]
 
 # On install and after every migrate (an ERPNext upgrade may replace the stock workspace): the app's shortcuts, number
-# cards and chart are added on top of the stock Selling workspace where absent; the uninstall removes only those. Once,
+# cards and chart are added on top of the stock Selling workspace when it has none of them; the uninstall removes only
+# those. Once,
 # on install: the standard list and print settings are applied where the site has none of its own.
 after_install = "sales_desk.setup.install.after_install"
 after_migrate = "sales_desk.setup.install.after_migrate"

@@ -12,9 +12,10 @@ document of its own and changes no standard flow.
   to the lists with a counter (orders in work, unpaid invoices, draft delivery notes, open quotations, active customers,
   items for sale). Everything the standard Selling page has stays below, unchanged, including its count of orders to
   deliver. Each user sees only the parts and the documents the user may read.
-- **The sales part is added again with every update** of the site: an ERPNext update may replace the standard Selling
-  page, and a part a site owner removed from the page comes back with the next update. Uninstalling the app removes
-  only what it added, and the Selling page is as ERPNext ships it.
+- **The sales part comes back after an ERPNext update** that replaces the standard Selling page. A site owner's own
+  change to the sales part (a removed or renamed block) stays: the part is added again only when none of it is left on
+  the page. Uninstalling the app removes only the sales part; everything else on the Selling page, the site owner's
+  changes included, stays.
 - **A site with the earlier separate "Sales Desk" pages** gets the sales part on the Selling page with this update; the
   earlier pages are removed, and the Selling page is shown to everyone again unless the site set its own roles on it.
 - **Payment Entry list:** the list shows the accounts the money moves from and to, and the cheque or reference number

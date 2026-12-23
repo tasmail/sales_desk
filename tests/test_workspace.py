@@ -48,9 +48,10 @@ def test_the_blocks_go_on_top_once_and_come_off_cleanly():
 	assert json.loads(with_blocks(None)) == list(BLOCKS)
 
 
-def test_a_removed_block_is_added_back_on_top_and_the_others_stay_where_they_are():
+def test_a_page_with_some_of_the_blocks_is_left_alone():
+	# The site owner removed or moved some of the app's blocks: that choice stays.
 	moved = STOCK + [block for block in BLOCKS if block["id"] != "sd-chart-0"]
-	assert json.loads(with_blocks(json.dumps(moved))) == [BLOCKS[9]] + moved
+	assert with_blocks(json.dumps(moved)) is None
 
 
 def test_only_the_missing_rows_are_added_and_only_the_apps_rows_are_removed():

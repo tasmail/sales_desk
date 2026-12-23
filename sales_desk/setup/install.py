@@ -27,13 +27,16 @@ def before_uninstall():
 
 
 def extend_stock_workspace():
-	"""Add the app's rows and blocks the stock workspace lacks; a second run changes nothing.
+	"""Add the app's set when the stock workspace has none of its blocks (fresh, or just replaced by ERPNext); a page
+	that has any of them is left as it is, so a second run changes nothing.
 
 	The records are written directly, not through `Workspace.save`, which in developer mode would export the stock
 	workspace into the ERPNext source; and `modified` stays, so a newer workspace that ERPNext ships is still synced."""
 	if not frappe.db.exists("Workspace", WORKSPACE):
 		return
-	changed = False
+	content = with_blocks(frappe.db.get_value("Workspace", WORKSPACE, "content"))
+	if not content:
+		return
 	for fieldname, (doctype, rows, key) in TABLES.items():
 		existing = child_rows(doctype, fieldname, [key, "idx"])
 		idx = max((row.idx for row in existing), default=0)
@@ -49,13 +52,8 @@ def extend_stock_workspace():
 					**row,
 				}
 			).db_insert()
-			changed = True
-	content = with_blocks(frappe.db.get_value("Workspace", WORKSPACE, "content"))
-	if content:
-		frappe.db.set_value("Workspace", WORKSPACE, "content", content, update_modified=False)
-		changed = True
-	if changed:
-		clear_workspace_cache()
+	frappe.db.set_value("Workspace", WORKSPACE, "content", content, update_modified=False)
+	clear_workspace_cache()
 
 
 def shrink_stock_workspace():

@@ -71,7 +71,7 @@ def test_a_second_run_changes_nothing():
 	assert frappe.get_doc("Workspace", WORKSPACE).modified == before[2]
 
 
-def test_a_removed_block_and_row_come_back_with_the_next_migrate():
+def test_a_block_and_row_the_site_owner_removed_stay_removed():
 	content = [
 		b
 		for b in json.loads(frappe.db.get_value("Workspace", WORKSPACE, "content"))
@@ -79,10 +79,17 @@ def test_a_removed_block_and_row_come_back_with_the_next_migrate():
 	]
 	frappe.db.set_value("Workspace", WORKSPACE, "content", json.dumps(content), update_modified=False)
 	frappe.db.delete("Workspace Chart", {"parent": WORKSPACE, "chart_name": "Sales Desk Weekly Sales"})
+	before = state()
 	install.after_migrate()
-	doc = frappe.get_doc("Workspace", WORKSPACE)
-	assert json.loads(doc.content)[0]["id"] == "sd-chart-0"
-	assert [c.label for c in doc.charts].count("Weekly Sales") == 1
+	assert state() == before
+	assert_stock_intact()
+
+
+def test_a_page_replaced_by_erpnext_gets_the_set_again_with_the_migrate():
+	# An ERPNext update re-imports the stock record: none of the app's rows and blocks is left.
+	install.shrink_stock_workspace()
+	install.after_migrate()
+	assert_the_apps_part_is_on_top_once()
 	assert_stock_intact()
 
 

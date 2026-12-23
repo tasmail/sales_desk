@@ -2,9 +2,10 @@
 
 Frappe v15 cannot extend a standard workspace declaratively, so the app adds its rows and blocks to the stock record on
 install and after every migrate (an ERPNext upgrade that ships a new version of the workspace replaces the record).
-Only what is absent is added, at the top of the page; nothing of the stock or the site owner's content is changed or
-removed. A block the site owner deletes comes back with the next migrate. The uninstall removes only what is listed
-here.
+The app's set is added, at the top of the page, only when the page has none of its blocks (a fresh install, or a
+record ERPNext has just replaced); a page that has any of them is left alone, so a site owner who removes or changes
+some of the app's blocks keeps that. Nothing of the stock or the site owner's content is changed or removed. The
+uninstall removes only what is listed here.
 
 The stock workspace counts the orders to deliver in its "Sales Order" shortcut, so the app has no card for that figure.
 """
@@ -97,11 +98,11 @@ def row_filters(row, key):
 
 
 def with_blocks(content):
-	"""The page content with the app's absent blocks put on top, or None when nothing is absent."""
+	"""The page content with the app's blocks on top, or None when the page has any of them already."""
 	blocks = json.loads(content or "[]")
-	present = {block.get("id") for block in blocks}
-	absent = [block for block in BLOCKS if block["id"] not in present]
-	return json.dumps(absent + blocks) if absent else None
+	if BLOCK_IDS & {block.get("id") for block in blocks}:
+		return None
+	return json.dumps(list(BLOCKS) + blocks)
 
 
 def without_blocks(content):
