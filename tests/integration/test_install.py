@@ -4,10 +4,15 @@ import frappe
 import pytest
 
 from sales_desk.patches import add_sales_list_filters, move_home_to_selling
-from sales_desk.selling import BLOCKS, TABLES, WORKSPACE
+from sales_desk.selling import PART as SELLING
+from sales_desk.selling import WORKSPACE
 from sales_desk.settings import LIST_SETTINGS, MODULE, SALES_LIST_SETTINGS, wanted
 from sales_desk.setup import install
-from tests.stock_selling import assert_stock_intact, shipped
+from sales_desk.setup.install import PARTS
+from tests.stock_workspace import assert_stock_intact, shipped
+
+parts = pytest.mark.parametrize("part", PARTS, ids=lambda part: part.workspace)
+TARGETS = {"shortcuts": "DocType", "number_cards": "Number Card", "charts": "Dashboard Chart"}
 
 
 def roles(workspace):
@@ -21,23 +26,26 @@ def ours(doctype, prop):
 
 
 def state():
-	"""The stock workspace as stored: its content, its child rows and `modified`."""
-	doc = frappe.get_doc("Workspace", WORKSPACE)
-	rows = {f: [r.as_dict() for r in doc.get(f)] for f in TABLES}
-	return doc.content, rows, doc.modified
+	"""The stock workspaces as stored: their content, their child rows and `modified`."""
+	docs = [frappe.get_doc("Workspace", part.workspace) for part in PARTS]
+	return [
+		(doc.content, {f: [r.as_dict() for r in doc.get(f)] for f in TARGETS}, doc.modified) for doc in docs
+	]
 
 
-def assert_the_apps_part_is_on_top_once():
-	doc = frappe.get_doc("Workspace", WORKSPACE)
-	assert json.loads(doc.content)[: len(BLOCKS)] == list(BLOCKS)
-	for fieldname, (_doctype, rows, key) in TABLES.items():
+def assert_the_apps_part_is_on_top_once(part):
+	doc = frappe.get_doc("Workspace", part.workspace)
+	assert json.loads(doc.content)[: len(part.blocks)] == list(part.blocks)
+	for fieldname, (_doctype, rows, key) in part.tables.items():
 		have = [row.get(key) for row in doc.get(fieldname)]
 		for row in rows:
 			assert have.count(row[key]) == 1, row[key]
-			target = {"shortcuts": "DocType", "number_cards": "Number Card", "charts": "Dashboard Chart"}[
-				fieldname
-			]
-			assert frappe.db.exists(target, row.get("link_to") or row[key]), row[key]
+			if row.get("type") == "URL":  # a stock module page
+				assert frappe.db.exists("Workspace", row["label"]) and row["url"] == "/app/" + frappe.scrub(
+					row["label"]
+				), row["label"]
+			else:
+				assert frappe.db.exists(TARGETS[fieldname], row.get("link_to") or row[key]), row[key]
 
 
 def test_the_app_is_installed():
@@ -50,60 +58,86 @@ def test_there_is_one_sales_page_the_stock_one_with_the_apps_part_on_top_for_eve
 		assert not frappe.db.exists("Workspace", name), name
 	assert not frappe.db.exists("Number Card", move_home_to_selling.OLD_CARD)
 	assert roles(WORKSPACE) == []
-	assert_the_apps_part_is_on_top_once()
+	assert_the_apps_part_is_on_top_once(SELLING)
 
 
-def test_nothing_of_the_stock_workspace_is_lost():
-	assert_stock_intact()
+@parts
+def test_the_apps_part_is_on_top_once_and_nothing_stock_is_lost(part):
+	assert_the_apps_part_is_on_top_once(part)
+	assert_stock_intact(part)
 
 
-def test_the_apps_labels_are_not_stock_labels():
-	# A block finds its widget by label: the app's must never point at a stock row, or lose one.
-	stock = shipped()
-	for fieldname, (_doctype, rows, _key) in TABLES.items():
-		assert not {r["label"] for r in rows} & {r["label"] for r in stock[fieldname]}, fieldname
+@parts
+def test_the_apps_labels_are_not_stock_labels(part):
+	# A block finds its widget by label: the app's must never point at another stock row, or lose one. The same record
+	# under the same label is the one row both use (the stock value card of Home in ERPNext 16).
+	stock = shipped(part)
+	for fieldname, (_doctype, rows, key) in part.tables.items():
+		theirs = {r["label"]: r.get(key) for r in stock[fieldname]}
+		assert not [r for r in rows if theirs.get(r["label"], r[key]) != r[key]], fieldname
 
 
 def test_a_second_run_changes_nothing():
 	before = state()
 	install.after_migrate()
+	install.after_install()
 	assert state() == before
-	assert frappe.get_doc("Workspace", WORKSPACE).modified == before[2]
 
 
-def test_a_block_and_row_the_site_owner_removed_stay_removed():
-	content = [
-		b
-		for b in json.loads(frappe.db.get_value("Workspace", WORKSPACE, "content"))
-		if b["id"] != "sd-chart-0"
-	]
-	frappe.db.set_value("Workspace", WORKSPACE, "content", json.dumps(content), update_modified=False)
-	frappe.db.delete("Workspace Chart", {"parent": WORKSPACE, "chart_name": "Sales Desk Weekly Sales"})
+@parts
+def test_a_block_and_row_the_site_owner_removed_stay_removed(part):
+	chart = next(b for b in part.blocks if b["type"] == "chart")
+	content = json.loads(frappe.db.get_value("Workspace", part.workspace, "content"))
+	content = [b for b in content if b["id"] != chart["id"]]
+	frappe.db.set_value("Workspace", part.workspace, "content", json.dumps(content), update_modified=False)
+	frappe.db.delete(
+		"Workspace Chart", {"parent": part.workspace, "chart_name": part.charts[0]["chart_name"]}
+	)
 	before = state()
 	install.after_migrate()
 	assert state() == before
-	assert_stock_intact()
+	assert_stock_intact(part)
 
 
-def test_a_page_replaced_by_erpnext_gets_the_set_again_with_the_migrate():
+@parts
+def test_a_page_replaced_by_erpnext_gets_the_set_again_with_the_migrate(part):
 	# An ERPNext update re-imports the stock record: none of the app's rows and blocks is left.
-	install.shrink_stock_workspace()
+	install.shrink_stock_workspace(part)
 	install.after_migrate()
-	assert_the_apps_part_is_on_top_once()
-	assert_stock_intact()
+	assert_the_apps_part_is_on_top_once(part)
+	assert_stock_intact(part)
 
 
-def test_the_uninstall_step_leaves_exactly_the_stock_workspace():
-	install.shrink_stock_workspace()
-	assert_stock_intact(exact=True)
-	install.extend_stock_workspace()
-	assert_the_apps_part_is_on_top_once()
-	assert_stock_intact()
+def test_the_uninstall_step_leaves_exactly_the_stock_workspaces():
+	install.before_uninstall()
+	for part in PARTS:
+		assert_stock_intact(part, exact=True)
+	install.extend_stock_workspaces()
+	for part in PARTS:
+		assert_the_apps_part_is_on_top_once(part)
+		assert_stock_intact(part)
+
+
+def test_a_site_owners_row_and_block_stay_with_the_uninstall_step():
+	# The owner put the stock "Item" shortcut and a block of it on the Home page with the app's part.
+	part = PARTS[1]
+	doc = frappe.get_doc("Workspace", part.workspace)
+	owner_block = {"id": "owner-1", "type": "shortcut", "data": {"shortcut_name": "Owner Items", "col": 3}}
+	frappe.get_doc(
+		{"doctype": "Workspace Shortcut", "parenttype": "Workspace", "parentfield": "shortcuts"}
+		| {"parent": part.workspace, "idx": 99, "type": "DocType", "link_to": "Item", "label": "Owner Items"}
+	).db_insert()
+	content = json.loads(doc.content) + [owner_block]
+	frappe.db.set_value("Workspace", part.workspace, "content", json.dumps(content), update_modified=False)
+	install.shrink_stock_workspace(part)
+	doc = frappe.get_doc("Workspace", part.workspace)
+	assert json.loads(doc.content) == json.loads(shipped(part)["content"]) + [owner_block]
+	assert "Owner Items" in [row.label for row in doc.shortcuts]
 
 
 def old_site(stock_roles):
 	"""A site installed before: the app's own pages and card, and roles on the stock workspace."""
-	install.shrink_stock_workspace()
+	install.shrink_stock_workspace(SELLING)
 	for name, parent in (("Sales Desk", ""), ("Reference and Reports", "Sales Desk")):
 		frappe.get_doc(
 			{
@@ -130,14 +164,14 @@ def test_the_patch_moves_an_old_site_to_the_stock_workspace():
 	move_home_to_selling.execute()
 	move_home_to_selling.execute()  # idempotent
 	test_there_is_one_sales_page_the_stock_one_with_the_apps_part_on_top_for_everyone()
-	assert_stock_intact()
+	assert_stock_intact(SELLING)
 
 
 def test_the_patch_keeps_the_sites_own_roles_on_the_stock_workspace():
 	old_site(["System Manager", "Sales User"])
 	move_home_to_selling.execute()
 	assert roles(WORKSPACE) == ["System Manager", "Sales User"]
-	assert_the_apps_part_is_on_top_once()
+	assert_the_apps_part_is_on_top_once(SELLING)
 
 
 def test_the_list_settings_are_applied():

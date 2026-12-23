@@ -4,7 +4,7 @@ still exactly what the app set (a site's own roles stay), and add the app's rows
 
 import frappe
 
-from sales_desk.selling import WORKSPACE
+from sales_desk.selling import PART, WORKSPACE
 from sales_desk.setup.install import clear_workspace_cache, extend_stock_workspace
 
 OLD_PAGES = ("Reference and Reports", "Sales Desk")  # the child first
@@ -19,5 +19,5 @@ def execute():
 	roles = {"parenttype": "Workspace", "parentfield": "roles", "parent": WORKSPACE}
 	if frappe.get_all("Has Role", filters=roles, parent_doctype="Workspace", pluck="role") == [OLD_ROLE]:
 		frappe.db.delete("Has Role", roles)
-		clear_workspace_cache()
-	extend_stock_workspace()
+		clear_workspace_cache(WORKSPACE)
+	extend_stock_workspace(PART)

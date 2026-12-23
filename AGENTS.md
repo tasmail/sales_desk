@@ -7,8 +7,10 @@ of `docs/ua-reference/round-2-plan.md` and section 4 of `docs/ua-reference/round
 ## Scope
 
 A generic convenience layer over the standard ERPNext sales documents (Quotation, Sales Order, Delivery Note, Sales
-Invoice): workspace, list and print settings, a catalog dialog, a simplified form with an order summary. It has no DocType and no
-client-specific code. Do not add a feature, a setting or an endpoint beyond the plan without the owner's word.
+Invoice): workspace, list and print settings, a catalog dialog, a simplified form with an order summary; and, by the
+owner's decision, a working start (key figures, counters, actions) on top of the stock Home workspace. It has no
+DocType and no client-specific code. Do not add a feature, a setting or an endpoint beyond the plan without the
+owner's word.
 
 ## How work is done
 

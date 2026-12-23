@@ -95,7 +95,7 @@ jobs:
             bench --site test_site execute erpnext.setup.utils.before_tests
           else
             # ERPNext 16 has no `before_tests`: the setup wizard makes the company
-            bench --site test_site execute frappe.desk.page.setup_wizard.setup_wizard.setup_complete --kwargs "{'args': $(cat "$GITHUB_WORKSPACE/tests/integration/setup_wizard.json")}"
+            bench --site test_site execute frappe.desk.page.setup_wizard.setup_wizard.setup_complete --kwargs "{'args': $(sed "s/{year}/$(date +%Y)/" "$GITHUB_WORKSPACE/tests/integration/setup_wizard.json")}"
           fi
           ./env/bin/pip install pytest==9.2.0
       - name: Upgrade from main, migrate twice, uninstall

@@ -10,8 +10,8 @@ from frappe.desk.desktop import get_desktop_page
 from frappe.desk.doctype.dashboard_chart.dashboard_chart import get as get_chart
 from frappe.desk.doctype.number_card.number_card import get_result
 
-from sales_desk.selling import CHARTS, NUMBER_CARDS, SHORTCUTS, WORKSPACE
-from tests.stock_selling import shipped
+from sales_desk.selling import CHARTS, NUMBER_CARDS, PART, SHORTCUTS, WORKSPACE
+from tests.stock_workspace import shipped
 
 try:
 	from frappe.desk.desktop import get_workspace_sidebar_items  # Frappe 15
@@ -122,6 +122,6 @@ def test_the_administrator_sees_the_whole_page_the_stock_part_included():
 	assert labels(result["number_cards"]) == [c.label for c in home.number_cards]
 	assert [label for label in labels(result["number_cards"]) if label in OUR_CARDS] == OUR_CARDS
 	assert labels(result["charts"]) == [c.label for c in home.charts]
-	stock_charts = {c["label"] for c in shipped()["charts"]}
+	stock_charts = {c["label"] for c in shipped(PART)["charts"]}
 	assert stock_charts and {"Weekly Sales", *stock_charts} <= set(labels(result["charts"]))
 	assert result["cards"]["items"]  # the stock link cards

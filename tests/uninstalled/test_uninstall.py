@@ -1,11 +1,14 @@
 """Run after `bench uninstall-app sales_desk`: nothing of the app is left (cards, chart, settings) and the stock
-Selling workspace is exactly as ERPNext ships it."""
+Selling and Home workspaces are exactly as ERPNext ships them."""
 
 import frappe
+import pytest
 
+from sales_desk.home import PART as HOME
 from sales_desk.patches.move_home_to_selling import OLD_PAGES
+from sales_desk.selling import PART as SELLING
 from sales_desk.settings import MODULE
-from tests.stock_selling import assert_stock_intact
+from tests.stock_workspace import assert_stock_intact
 
 
 def test_the_cards_chart_and_settings_are_gone():
@@ -17,5 +20,6 @@ def test_the_cards_chart_and_settings_are_gone():
 	assert not frappe.db.exists("Module Def", MODULE)
 
 
-def test_the_stock_workspace_is_exactly_as_shipped():
-	assert_stock_intact(exact=True)
+@pytest.mark.parametrize("part", (SELLING, HOME), ids=lambda part: part.workspace)
+def test_the_stock_workspace_is_exactly_as_shipped(part):
+	assert_stock_intact(part, exact=True)

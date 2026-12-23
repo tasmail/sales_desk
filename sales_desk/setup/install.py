@@ -1,44 +1,58 @@
-"""Install, migrate and uninstall steps: the app's part of the stock Selling workspace and the standard settings.
+"""Install, migrate and uninstall steps: the app's parts of the stock Selling and Home workspaces and the standard
+settings.
 
 The settings are applied once, on install: a later `bench migrate` does not re-apply them, so a site owner's "Reset to
-Defaults" in Customize Form stays. The app's rows and blocks on the stock Selling workspace (see `sales_desk.selling`)
-are added on install and after every migrate, because an ERPNext upgrade may replace that workspace. The app's number
-cards and chart are standard files of the module "Sales Desk": `bench migrate` syncs them, and the uninstall removes
-them together with every Property Setter of that module.
+Defaults" in Customize Form stays. The app's rows and blocks on the stock workspaces (see `sales_desk.workspace`) are
+added on install and after every migrate, because an ERPNext upgrade may replace a workspace; the same migrate brings
+a part the app has newly added to a site that installed the app before it. The app's number cards and chart are
+standard files of the module "Sales Desk": `bench migrate` syncs them, and the uninstall removes them together with
+every Property Setter of that module.
 """
+
+import json
+from pathlib import Path
 
 import frappe
 
-from sales_desk.selling import TABLES, WORKSPACE, missing_rows, row_filters, with_blocks, without_blocks
+from sales_desk import home, selling
 from sales_desk.settings import MODULE, missing, wanted
+from sales_desk.workspace import missing_rows, row_filters
+
+PARTS = (selling.PART, home.PART)
 
 
 def after_install():
-	extend_stock_workspace()
+	extend_stock_workspaces()
 	apply_settings()
 
 
 def after_migrate():
-	extend_stock_workspace()
+	extend_stock_workspaces()
 
 
 def before_uninstall():
-	shrink_stock_workspace()
+	for part in PARTS:
+		shrink_stock_workspace(part)
 
 
-def extend_stock_workspace():
+def extend_stock_workspaces():
+	for part in PARTS:
+		extend_stock_workspace(part)
+
+
+def extend_stock_workspace(part):
 	"""Add the app's set when the stock workspace has none of its blocks (fresh, or just replaced by ERPNext); a page
 	that has any of them is left as it is, so a second run changes nothing.
 
 	The records are written directly, not through `Workspace.save`, which in developer mode would export the stock
 	workspace into the ERPNext source; and `modified` stays, so a newer workspace that ERPNext ships is still synced."""
-	if not frappe.db.exists("Workspace", WORKSPACE):
+	if not frappe.db.exists("Workspace", part.workspace):
 		return
-	content = with_blocks(frappe.db.get_value("Workspace", WORKSPACE, "content"))
+	content = part.with_blocks(frappe.db.get_value("Workspace", part.workspace, "content"))
 	if not content:
 		return
-	for fieldname, (doctype, rows, key) in TABLES.items():
-		existing = child_rows(doctype, fieldname, [key, "idx"])
+	for fieldname, (doctype, rows, key) in part.tables.items():
+		existing = child_rows(part.workspace, doctype, fieldname, [key, "idx"])
 		idx = max((row.idx for row in existing), default=0)
 		for row in missing_rows(rows, key, {row.get(key) for row in existing}):
 			idx += 1
@@ -47,48 +61,61 @@ def extend_stock_workspace():
 					"doctype": doctype,
 					"parenttype": "Workspace",
 					"parentfield": fieldname,
-					"parent": WORKSPACE,
+					"parent": part.workspace,
 					"idx": idx,
 					**row,
 				}
 			).db_insert()
-	frappe.db.set_value("Workspace", WORKSPACE, "content", content, update_modified=False)
-	clear_workspace_cache()
+	frappe.db.set_value("Workspace", part.workspace, "content", content, update_modified=False)
+	clear_workspace_cache(part.workspace)
 
 
-def shrink_stock_workspace():
+def shrink_stock_workspace(part):
 	"""Remove from the stock workspace only the rows and blocks the app adds."""
-	if not frappe.db.exists("Workspace", WORKSPACE):
+	if not frappe.db.exists("Workspace", part.workspace):
 		return
-	for fieldname, (doctype, rows, key) in TABLES.items():
+	for fieldname, (doctype, rows, key) in part.tables.items():
+		stock = stock_keys(part.workspace, fieldname, key)
 		for row in rows:
+			if row[key] in stock:
+				continue  # ERPNext ships this row itself (the stock value card of Home in ERPNext 16): it stays
 			frappe.db.delete(
 				doctype,
 				{
 					"parenttype": "Workspace",
-					"parent": WORKSPACE,
+					"parent": part.workspace,
 					"parentfield": fieldname,
 					**row_filters(row, key),
 				},
 			)
-	content = without_blocks(frappe.db.get_value("Workspace", WORKSPACE, "content"))
+	content = part.without_blocks(frappe.db.get_value("Workspace", part.workspace, "content"))
 	if content:
-		frappe.db.set_value("Workspace", WORKSPACE, "content", content, update_modified=False)
-	clear_workspace_cache()
+		frappe.db.set_value("Workspace", part.workspace, "content", content, update_modified=False)
+	clear_workspace_cache(part.workspace)
 
 
-def child_rows(doctype, fieldname, fields):
+def stock_keys(workspace, fieldname, key):
+	"""The identifying values of the rows the workspace has in the file its own app ships."""
+	slug = frappe.scrub(workspace)
+	module = frappe.db.get_value("Workspace", workspace, "module")
+	path = Path(frappe.get_module_path(module), "workspace", slug, f"{slug}.json")
+	if not path.exists():
+		return set()
+	return {row.get(key) for row in json.loads(path.read_text(encoding="utf-8")).get(fieldname) or []}
+
+
+def child_rows(workspace, doctype, fieldname, fields):
 	return frappe.get_all(
 		doctype,
-		filters={"parenttype": "Workspace", "parent": WORKSPACE, "parentfield": fieldname},
+		filters={"parenttype": "Workspace", "parent": workspace, "parentfield": fieldname},
 		fields=fields,
 		parent_doctype="Workspace",
 		order_by="idx",
 	)
 
 
-def clear_workspace_cache():
-	frappe.clear_document_cache("Workspace", WORKSPACE)
+def clear_workspace_cache(workspace):
+	frappe.clear_document_cache("Workspace", workspace)
 	frappe.clear_cache()
 
 
