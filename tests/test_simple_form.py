@@ -46,3 +46,10 @@ def test_every_text_of_the_script_is_translated():
 		for text in re.findall(r'__\("([^"]+)"', script.read_text(encoding="utf-8"))
 	}
 	assert texts and texts <= translated, texts - translated
+
+
+def test_the_order_summary_is_not_drawn_into_the_hidden_connections_tab():
+	# The form dashboard of a Sales Order lives in its Connections tab, which the simplified form hides.
+	script = SCRIPTS[0].read_text(encoding="utf-8")
+	assert "frm.dashboard" not in script
+	assert "layout.tabs[0].wrapper" in script
