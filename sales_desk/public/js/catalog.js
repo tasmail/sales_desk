@@ -198,12 +198,19 @@ sales_desk.PAGE_LENGTH = 20;
 // The file is loaded once per document type; register the button for the four of them only once.
 if (!sales_desk.catalog_registered) {
 	sales_desk.catalog_registered = true;
+	// With the extra button the buttons under the item table no longer fit in one line on a phone: let them wrap
+	// instead of widening the page.
+	frappe.dom.set_style(
+		`.sd-catalog-grid .grid-footer > .flex, .sd-catalog-grid .grid-buttons { flex-wrap: wrap; row-gap: 8px; }`,
+		"sales-desk-catalog"
+	);
 	["Quotation", "Sales Order", "Delivery Note", "Sales Invoice"].forEach((doctype) => {
 		frappe.ui.form.on(doctype, {
 			refresh(frm) {
 				const grid = frm.fields_dict.items && frm.fields_dict.items.grid;
 				if (!grid) return;
 				const $btn = grid.add_custom_button(__("Catalog"), () => new sales_desk.CatalogDialog(frm));
+				grid.wrapper.addClass("sd-catalog-grid");
 				const can_add =
 					frm.doc.docstatus === 0 &&
 					!frm.doc.is_return &&

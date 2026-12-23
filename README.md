@@ -20,9 +20,9 @@ document of its own and changes no standard flow.
   earlier pages are removed, and the Selling page is shown to everyone again unless the site set its own roles on it.
 - **Payment Entry list:** the list shows the accounts the money moves from and to, and the cheque or reference number
   is a standard filter.
-- **Sales lists:** the Sales Order list shows next to the standard status (delivery and billing) the payment of each
-  submitted order, "Fully paid", "Partly paid" or "Not paid yet", by the same rule as the order summary below and to
-  the same users. The Delivery Note list keeps its standard billing status and the Sales Invoice list its standard
+- **Sales lists:** the Sales Order list shows next to the customer of each submitted order its payment, "Fully paid",
+  "Partly paid" or "Not paid yet", also on a phone, by the same rule as the order summary below and to the same users;
+  the standard status (delivery and billing) stays in its own column. The Delivery Note list keeps its standard billing status and the Sales Invoice list its standard
   payment status. New standard filters: the status and delivery date of a sales order, the date of a delivery note,
   the date and due date of a sales invoice.
 - **Ukrainian print formats by default**, when the `ua_documents` app is installed: the invoice for payment for Sales
@@ -43,7 +43,7 @@ document of its own and changes no standard flow.
   payments) and hides the other sections and tabs. A section with a mandatory field that is still empty is always
   shown, and so is a section with a field added by another app or by the site (such as the Nova Poshta delivery
   fields). There is no switch to the standard form.
-- **An order summary** on a submitted sales order in the simplified form: the order total, the payment ("Fully
+- **An order summary** at the top of a submitted sales order in the simplified form: the order total, the payment ("Fully
   paid", "Partly paid" or "Not paid yet", from the advance and the invoices of the order), the advance, what is still
   outstanding on its invoices, the number of rows and the quantity, how much is delivered and billed and, when the
   Nova Poshta Delivery app is installed, the waybill with a link to its shipment. An invoice that covers several orders

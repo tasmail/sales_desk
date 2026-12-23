@@ -55,8 +55,11 @@
 		partly: { label: __("Partly paid"), color: "orange" },
 		unpaid: { label: __("Not paid yet"), color: "red" },
 	};
-	sales_desk.payment_pill = (state) =>
-		`<span class="indicator-pill ${STATES[state].color} sd-payment">${STATES[state].label}</span>`;
+	// The markup of the standard status pill of a list, which shortens its text with an ellipsis where it has no room.
+	sales_desk.payment_pill = (state) => {
+		const { label, color } = STATES[state];
+		return `<span class="indicator-pill ${color} sd-payment ellipsis" title="${label}"><span class="ellipsis">${label}</span></span>`;
+	};
 
 	// The submitted invoices of each order, every invoice once per order (the filter on the item table repeats an
 	// invoice for each of its rows). null without the right to read invoices: the payment cannot be judged then. Sent

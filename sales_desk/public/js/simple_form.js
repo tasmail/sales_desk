@@ -70,16 +70,25 @@
 		show_summary(frm);
 	}
 
+	// The card goes on top of the first tab, which always holds the customer, in the markup of a section of the form
+	// dashboard. Not into the dashboard itself: on a Sales Order that sits in the Connections tab, which the
+	// simplified form leaves hidden.
 	function show_summary(frm) {
-		frm.dashboard.parent.find(".sd-summary").remove();
+		frm.layout.wrapper.find(".sd-summary").remove();
 		if (frm.doctype !== "Sales Order" || frm.doc.docstatus !== 1) return;
 		const name = frm.doc.name;
 		sales_desk.order_invoices([name]).then((invoices) => {
 			if (frm.doc.name !== name || frm.doc.docstatus !== 1) return;
-			frm.dashboard.parent.find(".sd-summary").remove();
+			frm.layout.wrapper.find(".sd-summary").remove();
 			const pay = invoices ? sales_desk.payment_state(frm.doc, invoices[name]) : null;
-			frm.dashboard.add_section(card_html(frm, pay), __("Order summary"), "custom sd-summary");
-			frm.dashboard.show();
+			const layout = frm.layout;
+			const $top = layout.tabs.length ? layout.tabs[0].wrapper : layout.wrapper.find(".form-page").first();
+			$top.prepend(
+				`<div class="row form-dashboard-section sd-summary">
+					<div class="section-head">${__("Order summary")}</div>
+					<div class="section-body">${card_html(frm, pay)}</div>
+				</div>`
+			);
 		});
 	}
 

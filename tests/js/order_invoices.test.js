@@ -45,3 +45,11 @@ test("no query without orders or without the right to read invoices", async () =
 	assert.equal(await sales_desk.order_invoices(["SO-1"]), null);
 	assert.equal(calls.length, 0);
 });
+
+test("the payment pill has the markup of a list status pill, so a narrow place shortens it", () => {
+	assert.equal(
+		sales_desk.payment_pill("partly"),
+		'<span class="indicator-pill orange sd-payment ellipsis" title="Partly paid">' +
+			'<span class="ellipsis">Partly paid</span></span>'
+	);
+});
