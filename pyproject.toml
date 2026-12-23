@@ -1,7 +1,7 @@
 [project]
 name = "sales_desk"
 authors = [{ name = "Andrii Tkachenko", email = "foss@foss.ua" }]
-description = "Sales Desk: a simpler way to work with quotations, orders, delivery notes and invoices in ERPNext v15"
+description = "Sales Desk: a simpler way to work with quotations, orders, delivery notes and invoices in ERPNext v15 and v16"
 requires-python = ">=3.10"
 readme = "README.md"
 license = { file = "LICENSE" }

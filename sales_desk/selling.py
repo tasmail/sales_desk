@@ -1,6 +1,6 @@
 """The app's part of the stock "Selling" workspace, as plain data (no Frappe import), so that unit tests can check it.
 
-Frappe v15 cannot extend a standard workspace declaratively, so the app adds its rows and blocks to the stock record on
+Frappe cannot extend a standard workspace declaratively, so the app adds its rows and blocks to the stock record on
 install and after every migrate (an ERPNext upgrade that ships a new version of the workspace replaces the record).
 The app's set is added, at the top of the page, only when the page has none of its blocks (a fresh install, or a
 record ERPNext has just replaced); a page that has any of them is left alone, so a site owner who removes or changes
