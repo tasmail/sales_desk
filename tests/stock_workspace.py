@@ -6,7 +6,7 @@ from pathlib import Path
 
 import frappe
 
-from sales_desk.workspace import row_filters
+from sales_desk.workspace import row_filters, swapped, wide
 
 META = {"name", "owner", "creation", "modified", "modified_by", "docstatus", "doctype", "idx", "parent"}
 META |= {"parentfield", "parenttype"}
@@ -33,16 +33,19 @@ def is_ours(part, fieldname, row):
 
 
 def assert_stock_intact(part, exact=False):
-	"""Every stock block (in its order) but those the part replaces, and every stock row (in its order and with the
-	same values) is on the site; with `exact`, the replaced blocks are there too and nothing else is."""
+	"""Every stock block (in its order) but those the part replaces, at the width the part gives it, and every stock
+	row (in its order and with the same values) is on the site; with `exact`, the page is as shipped and nothing else
+	is there."""
 	stock, site = shipped(part), frappe.get_doc("Workspace", part.workspace)
 	blocks = json.loads(site.content)
 	if exact:
 		assert not part.block_ids & {b.get("id") for b in blocks}
-	replaced = [] if exact else [block for block, _ours in part.replaced]
-	assert [b for b in blocks if b.get("id") not in part.block_ids] == [
-		b for b in json.loads(stock["content"]) if b not in replaced
-	]
+	expected = json.loads(stock["content"])
+	if not exact:
+		replaced = [block for block, _ours in part.replaced]
+		resized = [(block, wide(block, col)) for block, col in part.resized]
+		expected = swapped([b for b in expected if b not in replaced], resized)
+	assert [b for b in blocks if b.get("id") not in part.block_ids] == expected
 	for fieldname, rows in stock.items():
 		# only the tables of the Workspace DocType: the file of ERPNext 16 also carries a list that is not one (`sidebar_items`)
 		if not isinstance(rows, list) or not site.meta.get_field(fieldname):

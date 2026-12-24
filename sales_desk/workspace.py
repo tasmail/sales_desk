@@ -8,7 +8,8 @@ some of the app's blocks keeps that. A widget the page shows itself is not shown
 ERPNext 16 has the stock value card). A part may also name stock blocks that it replaces (the Home of ERPNext 16
 repeats some of the app's figures and buttons): such a block leaves the page layout only while it is exactly as
 shipped and the app's block that repeats it is on the page, its widget row stays in the workspace, and the uninstall
-lays it out again. Nothing else of the stock content and nothing of the site owner's is changed or removed. The
+lays it out again. Once they are all off the page, the stock blocks around them get the widths that fill the rows
+again (`resized`, again only a block exactly as shipped; the uninstall gives the shipped width back). Nothing else of the stock content and nothing of the site owner's is changed or removed. The
 uninstall removes only what a part lists.
 """
 
@@ -62,6 +63,7 @@ class Part:
 	charts: tuple
 	blocks: tuple
 	replaced: tuple = ()  # (stock block as shipped, id of the app's block that repeats it or None), see `home`
+	resized: tuple = ()  # (stock block as shipped, its width once no replaced block is on the page)
 
 	@property
 	def tables(self):
@@ -87,17 +89,24 @@ class Part:
 
 	def without_replaced(self, content):
 		"""The page content without the stock blocks the part replaces: only those left as shipped, and only while
-		the app's block that repeats them is on the page; None when it has none of them."""
+		the app's block that repeats them is on the page. When none of them is left on the page, the blocks of
+		`resized` that are still as shipped get their new width. None when nothing changes."""
 		page = json.loads(content or "[]")
 		ids = {b.get("id") for b in page}
 		gone = [stock for stock, ours in self.replaced if ours is None or ours in ids]
 		kept = [b for b in page if b not in gone]
-		return json.dumps(kept) if len(kept) != len(page) else None
+		if self.replaced and not {stock["id"] for stock, _ours in self.replaced} & {
+			b.get("id") for b in kept
+		}:
+			kept = swapped(kept, [(stock, wide(stock, col)) for stock, col in self.resized])
+		return json.dumps(kept) if kept != page else None
 
 	def with_replaced(self, content, shipped):
 		"""The page content with the replaced stock blocks it lacks back where the `shipped` content has them (after
-		the nearest shipped block before them that the page still has); None when nothing is to put back."""
-		page = json.loads(content or "[]")
+		the nearest shipped block before them that the page still has) and the resized ones at their shipped width;
+		None when nothing is to put back."""
+		before_all = json.loads(content or "[]")
+		page = swapped(before_all, [(wide(stock, col), stock) for stock, col in self.resized])
 		ids = [b.get("id") for b in page]
 		order = [b.get("id") for b in json.loads(shipped or "[]")]
 		for stock, _ours in self.replaced:
@@ -107,7 +116,7 @@ class Part:
 			at = ids.index(before[-1]) + 1 if before else 0
 			page.insert(at, stock)
 			ids.insert(at, stock["id"])
-		return json.dumps(page) if len(page) != len(json.loads(content or "[]")) else None
+		return json.dumps(page) if page != before_all else None
 
 	def without_repeats(self, content):
 		"""The page content without the app's blocks, left as listed, that show a widget another block of the page
@@ -122,6 +131,15 @@ class Part:
 		blocks = json.loads(content or "[]")
 		kept = [b for b in blocks if b.get("id") not in self.block_ids]
 		return json.dumps(kept) if len(kept) != len(blocks) else None
+
+
+def wide(page_block, col):
+	return {**page_block, "data": {**page_block["data"], "col": col}}
+
+
+def swapped(page, pairs):
+	"""The page blocks with each block that equals the first of a pair replaced by the second."""
+	return [next((new for old, new in pairs if b == old), b) for b in page]
 
 
 def without_unchanged(content, blocks):
