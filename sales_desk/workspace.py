@@ -4,7 +4,8 @@ Frappe v15 cannot extend a standard workspace declaratively, so the app adds its
 install and after every migrate (an ERPNext upgrade that ships a new version of the workspace replaces the record).
 The app's set is added, at the top of the page, only when the page has none of its blocks (a fresh install, or a
 record ERPNext has just replaced); a page that has any of them is left alone, so a site owner who removes or changes
-some of the app's blocks keeps that. Nothing of the stock or the site owner's content is changed or removed. The
+some of the app's blocks keeps that. A widget the page shows itself is not shown a second time by the app (the Home of
+ERPNext 16 has the stock value card). Nothing of the stock or the site owner's content is changed or removed. The
 uninstall removes only what a part lists.
 """
 
@@ -31,6 +32,11 @@ def block(block_id, kind, col, **data):
 
 def header(block_id, text):
 	return block(block_id, "header", 12, text=f'<span class="h4"><b>{text}</b></span>')
+
+
+def shown(page_block):
+	"""What a block shows, whatever its id and width."""
+	return page_block.get("type"), {k: v for k, v in (page_block.get("data") or {}).items() if k != "col"}
 
 
 def missing_rows(rows, key, existing):
@@ -71,7 +77,16 @@ class Part:
 		blocks = json.loads(content or "[]")
 		if self.block_ids & {b.get("id") for b in blocks}:
 			return None
-		return json.dumps(list(self.blocks) + blocks)
+		page = json.dumps(list(self.blocks) + blocks)
+		return self.without_repeats(page) or page
+
+	def without_repeats(self, content):
+		"""The page content without the app's blocks, left as listed, that show a widget another block of the page
+		shows too; None when it has none of them."""
+		page = json.loads(content or "[]")
+		others = [shown(b) for b in page if b.get("id") not in self.block_ids]
+		kept = [b for b in page if b not in self.blocks or shown(b) not in others]
+		return json.dumps(kept) if len(kept) != len(page) else None
 
 	def without_blocks(self, content):
 		"""The page content without the app's blocks, or None when it has none of them."""

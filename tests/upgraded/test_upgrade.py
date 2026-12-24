@@ -1,5 +1,5 @@
 """Run after `bench migrate` on a site that had the previous version of the app (its own "Sales Desk" pages, or the
-Selling part without the Home part, or the earlier Home part), and again after a second migrate: the app's part once on each stock page, the
+Selling part without the Home part, or the earlier Home part), and again after a second migrate: the app's part once on each stock page, no widget twice, the
 old pages gone, nothing stock lost, and the stock records' `modified` untouched, so a newer workspace that ERPNext
 ships is still synced."""
 
@@ -38,3 +38,10 @@ def test_the_home_part_is_the_current_one():
 	assert [json.loads(f) for f in drafts] == [{"status": "Draft"}]
 	assert not {s["label"] for s in update_home_part.OLD_SECTIONS} & {row.label for row in home.shortcuts}
 	assert update_home_part.OLD_BLOCKS[0]["id"] not in {b.get("id") for b in json.loads(home.content)}
+
+
+def test_the_item_list_has_the_wider_name_column_from_frappe_16_on():
+	frappe.clear_cache(doctype="Item")
+	# from Frappe 16 on only: a site on Frappe 15 keeps its Item field as it is
+	expected = "240" if int(frappe.__version__.split(".")[0]) >= 16 else None
+	assert (frappe.get_meta("Item").get_field("item_name").width or None) == expected

@@ -17,7 +17,8 @@ document of its own and changes no standard flow.
   customers owe, purchases this month, what the business owes suppliers) and the total stock value of all companies,
   each opening the list behind it; what needs attention, each with a counter that opens the same list (overdue
   customer and supplier invoices, draft invoices, orders to deliver, orders to receive, pending purchase requests); a
-  chart of sales by month of all companies. Everything the standard Home page has stays below, unchanged. Each user
+  chart of sales by month of all companies. Everything the standard Home page has stays below, unchanged; on
+  ERPNext 16, whose Home page has the stock value figure itself, it is shown once. Each user
   sees only the parts and the documents the user may read.
 - **The app's part of the Selling and Home pages comes back after an ERPNext update** that replaces a standard page. A
   site owner's own change to that part (a removed or renamed block) stays: the part is added again only when none of
@@ -27,6 +28,7 @@ document of its own and changes no standard flow.
   earlier pages are removed, and the Selling page is shown to everyone again unless the site set its own roles on it.
 - **Payment Entry list:** the list shows the accounts the money moves from and to, and the cheque or reference number
   is a standard filter.
+- **Item list:** on Frappe 16 the name column is wider, so item names are not cut short; no column is hidden.
 - **Sales lists:** the Sales Order list shows next to the customer of each submitted order its payment, "Fully paid",
   "Partly paid" or "Not paid yet", also on a phone, by the same rule as the order summary below and to the same users;
   the standard status (delivery and billing) stays in its own column. The Delivery Note list keeps its standard billing status and the Sales Invoice list its standard
