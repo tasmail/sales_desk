@@ -303,6 +303,7 @@ def test_the_patch_brings_an_earlier_site_to_the_frappe_16_desk():
 	before = frappe.db.get_value("Workspace", home.workspace, "modified")
 	fit_frappe_16_desk.execute()
 	fit_frappe_16_desk.execute()  # idempotent
+	drop_home_repeats.execute()  # the next patch of such a site
 	# only from Frappe 16 on: the Report View of Frappe 15 reads the width, so Frappe 15 gets none
 	assert [s.fieldname for s in item_list_settings(frappe.__version__)] == frappe.get_all(
 		"Property Setter", filters={"module": MODULE, "doc_type": "Item"}, pluck="field_name"
