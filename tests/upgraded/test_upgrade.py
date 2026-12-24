@@ -58,6 +58,7 @@ def test_the_home_has_no_stock_block_the_part_replaces_and_keeps_its_widget_rows
 	home = frappe.get_doc("Workspace", HOME.workspace)
 	replaced = [block for block, _ours in HOME.replaced]
 	assert not [b for b in json.loads(home.content) if b in replaced]
+	assert not [b for b in json.loads(home.content) if b in [block for block, _col in HOME.resized]]
 	stock = shipped(HOME)
 	assert [
 		row.label for row in home.number_cards if row.label in {r["label"] for r in stock["number_cards"]}

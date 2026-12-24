@@ -9,7 +9,9 @@ second time. Each counter is the filter of the list it opens.
 The Home of ERPNext 16 also lays out blocks that repeat the app's part, and three cards for the system administrator
 (`REPLACED`). They leave the layout of the page; each stays where it belongs: the two create buttons on the Selling
 page and in the Invoicing menu, the two order cards on the Selling and Buying pages, the system cards on the Users and
-System pages. Every other stock block stays: it shows what the app's part does not.
+System pages. Every other stock block stays: it shows what the app's part does not. Without those seven the rows of
+the page no longer fill (a button and two cards stood stretched beside the charts), so the four buttons left become
+two rows of two and the last six of the ten cards left two rows of three (`RESIZED`); the charts stand as a pair.
 """
 
 from sales_desk.workspace import Part, block, counter, header, shortcut
@@ -91,4 +93,18 @@ REPLACED = (
 	(block("efa30716f3", "number_card", 4, number_card_name="Failed Scheduled Jobs"), None),
 )
 
-PART = Part(WORKSPACE, SHORTCUTS, NUMBER_CARDS, CHARTS, BLOCKS, REPLACED)
+# Stock blocks of the ERPNext 16 Home, exactly as shipped, and the width that fills the rows without `REPLACED`
+RESIZED = (
+	(block("533dc0542e", "shortcut", 4, shortcut_name="New Purchase Invoice"), 6),
+	(block("20557a312b", "shortcut", 4, shortcut_name="New Journal Entry"), 6),
+	(block("b9406c4357", "shortcut", 4, shortcut_name="New Customer"), 6),
+	(block("fc03efe15d", "shortcut", 4, shortcut_name="New Item"), 6),
+	(block("99d7a45382", "number_card", 3, number_card_name="Orders to Bill"), 4),
+	(block("2a88d0358a", "number_card", 3, number_card_name="Purchases to Bill"), 4),
+	(block("cf2ae48212", "number_card", 3, number_card_name="Active Customers"), 4),
+	(block("d3aa04bef5", "number_card", 3, number_card_name="Active Suppliers"), 4),
+	(block("a02126731c", "number_card", 3, number_card_name="Total Active Items"), 4),
+	(block("ba3943fb2d", "number_card", 3, number_card_name="Total Stock Value"), 4),
+)
+
+PART = Part(WORKSPACE, SHORTCUTS, NUMBER_CARDS, CHARTS, BLOCKS, REPLACED, RESIZED)

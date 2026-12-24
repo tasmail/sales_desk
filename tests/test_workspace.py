@@ -80,7 +80,7 @@ def test_the_blocks_go_on_top_once_and_come_off_cleanly(part):
 def test_a_widget_the_page_shows_itself_is_not_shown_twice():
 	# The Home of ERPNext 16 lays out the stock value card itself: the app's block of the same card is left out.
 	part = home.PART
-	stock_card = block("ba3943fb2d", "number_card", 3, number_card_name="Total Stock Value")
+	stock_card = block("stock-card", "number_card", 3, number_card_name="Total Stock Value")
 	ours_card = next(b for b in part.blocks if b["data"].get("number_card_name") == "Total Stock Value")
 	page = STOCK + [stock_card]
 	content = part.with_blocks(json.dumps(page))
@@ -125,6 +125,34 @@ def test_the_home_of_erpnext_16_loses_what_repeats_the_part_and_the_system_cards
 	page = [*no_button, wider, replaced[1], replaced[4]]
 	assert json.loads(part.without_replaced(json.dumps(page))) == [*no_button, wider, replaced[1]]
 	assert selling.PART.without_replaced(json.dumps(shipped)) is None
+
+
+def test_the_home_of_erpnext_16_fills_its_rows_without_the_replaced_blocks():
+	part = home.PART
+	replaced = [stock for stock, _ours in part.replaced]
+	resized = [stock for stock, _col in part.resized]
+	chart = block("797d6b3896", "chart", 6, chart_name="Profit and Loss")
+	year = [block(f"year-{i}", "number_card", 3, number_card_name=f"Year {i}") for i in range(4)]
+	shipped = [*replaced[:2], *resized[:4], chart, chart, *year, *replaced[2:4], *resized[4:], *replaced[4:]]
+	page = [b for b in json.loads(part.with_blocks(json.dumps(shipped))) if b["id"] not in part.block_ids]
+	# every row of the 12 columns is full: two rows of buttons, the charts, four cards, two rows of three cards
+	cols = [b["data"]["col"] for b in page]
+	assert cols == [6, 6, 6, 6, 6, 6, 3, 3, 3, 3, 4, 4, 4, 4, 4, 4]
+	assert [(b["id"], b["type"]) for b in page] == [
+		(b["id"], b["type"]) for b in shipped if b not in replaced
+	]
+	content = json.dumps([*part.blocks, *page])
+	assert part.without_replaced(content) is None  # a second run changes nothing
+	assert json.loads(part.with_replaced(part.without_blocks(content), json.dumps(shipped))) == shipped
+	# a site that lost the blocks before the widths came gets the widths; a width the owner set stays
+	owner = {**resized[0], "data": {**resized[0]["data"], "col": 12}}
+	earlier = [*part.blocks, owner, *resized[1:]]
+	fitted = json.loads(part.without_replaced(json.dumps(earlier)))[len(part.blocks) :]
+	assert [b["data"]["col"] for b in fitted] == [12, 6, 6, 6, 4, 4, 4, 4, 4, 4]
+	# while a replaced block stays on the page (the owner changed it), the widths stay as shipped
+	kept = {**replaced[0], "data": {**replaced[0]["data"], "col": 6}}
+	assert part.without_replaced(json.dumps([*part.blocks, kept, *resized])) is None
+	assert part.without_replaced(json.dumps([*part.blocks, *STOCK])) is None  # ERPNext 15 has none of them
 
 
 @parts
