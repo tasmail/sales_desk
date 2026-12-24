@@ -37,6 +37,12 @@ def test_the_payment_entry_list_shows_the_accounts_and_filters_by_reference():
 	}
 
 
+def test_the_item_list_gets_a_wider_name_column_and_hides_none():
+	assert [s for s in LIST_SETTINGS if s.doctype == "Item"] == [
+		Setting("Item", "item_name", "width", "240", "Data")
+	]
+
+
 def test_the_sales_lists_filter_by_status_and_dates():
 	assert {(s.doctype, s.fieldname) for s in LIST_SETTINGS if s.property == "in_standard_filter"} == {
 		("Payment Entry", "reference_no"),

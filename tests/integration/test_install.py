@@ -3,12 +3,13 @@ import json
 import frappe
 import pytest
 
-from sales_desk.patches import add_sales_list_filters, move_home_to_selling
+from sales_desk.patches import add_sales_list_filters, fit_frappe_16_desk, move_home_to_selling
 from sales_desk.selling import PART as SELLING
 from sales_desk.selling import WORKSPACE
-from sales_desk.settings import LIST_SETTINGS, MODULE, SALES_LIST_SETTINGS, wanted
+from sales_desk.settings import ITEM_LIST_SETTINGS, LIST_SETTINGS, MODULE, SALES_LIST_SETTINGS, wanted
 from sales_desk.setup import install
 from sales_desk.setup.install import PARTS
+from sales_desk.workspace import shown
 from tests.stock_workspace import assert_stock_intact, shipped
 
 parts = pytest.mark.parametrize("part", PARTS, ids=lambda part: part.workspace)
@@ -33,9 +34,17 @@ def state():
 	]
 
 
+def apps_blocks(part):
+	"""The app's blocks but those of a widget the stock page shows itself (the stock value card of Home in ERPNext 16)."""
+	stock = [shown(b) for b in json.loads(shipped(part)["content"])]
+	return [b for b in part.blocks if shown(b) not in stock]
+
+
 def assert_the_apps_part_is_on_top_once(part):
 	doc = frappe.get_doc("Workspace", part.workspace)
-	assert json.loads(doc.content)[: len(part.blocks)] == list(part.blocks)
+	content = json.loads(doc.content)
+	assert content[: len(apps_blocks(part))] == apps_blocks(part)
+	assert len({json.dumps(shown(b), sort_keys=True) for b in content}) == len(content)  # no widget twice
 	for fieldname, (_doctype, rows, key) in part.tables.items():
 		have = [row.get(key) for row in doc.get(fieldname)]
 		for row in rows:
@@ -171,7 +180,8 @@ def test_the_patch_keeps_the_sites_own_roles_on_the_stock_workspace():
 
 def test_the_list_settings_are_applied():
 	for setting in LIST_SETTINGS:
-		assert frappe.get_meta(setting.doctype).get_field(setting.fieldname).get(setting.property) == 1
+		value = frappe.get_meta(setting.doctype).get_field(setting.fieldname).get(setting.property)
+		assert str(value) == setting.value
 		assert ours(setting.doctype, setting.property)
 
 
@@ -250,3 +260,33 @@ def test_the_patch_adds_only_the_missing_sales_list_filters():
 	)
 	frappe.clear_cache(doctype="Sales Invoice")
 	assert frappe.get_meta("Sales Invoice").get_field("due_date").in_standard_filter == 0
+
+
+def test_the_patch_brings_an_earlier_site_to_the_frappe_16_desk():
+	# A site installed before: no width of the item name column, and every block of the app on Home.
+	frappe.db.delete("Property Setter", {"module": MODULE, "doc_type": "Item"})
+	home = PARTS[1]
+	stock = json.loads(shipped(home)["content"])
+	earlier = json.dumps(list(home.blocks) + stock)
+	frappe.db.set_value("Workspace", home.workspace, "content", earlier, update_modified=False)
+	before = frappe.db.get_value("Workspace", home.workspace, "modified")
+	fit_frappe_16_desk.execute()
+	fit_frappe_16_desk.execute()  # idempotent
+	assert [s.fieldname for s in ITEM_LIST_SETTINGS] == frappe.get_all(
+		"Property Setter", filters={"module": MODULE, "doc_type": "Item"}, pluck="field_name"
+	)
+	assert_the_apps_part_is_on_top_once(home)
+	assert_stock_intact(home)
+	assert frappe.db.get_value("Workspace", home.workspace, "modified") == before
+
+
+def test_the_patch_keeps_the_width_the_site_set_itself():
+	frappe.db.delete("Property Setter", {"module": MODULE, "doc_type": "Item"})
+	frappe.make_property_setter(
+		{"doctype": "Item", "fieldname": "item_name", "property": "width", "value": "120"},
+		is_system_generated=False,
+	)
+	fit_frappe_16_desk.execute()
+	assert not ours("Item", "width")
+	frappe.clear_cache(doctype="Item")
+	assert frappe.get_meta("Item").get_field("item_name").width == "120"

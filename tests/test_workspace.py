@@ -11,7 +11,7 @@ import pytest
 
 import sales_desk
 from sales_desk import home, selling
-from sales_desk.workspace import link, missing_rows, row_filters, shortcut_names, without_unchanged
+from sales_desk.workspace import block, link, missing_rows, row_filters, shortcut_names, without_unchanged
 
 APP = Path(sales_desk.__file__).parent
 MODULE = APP / "sales_desk"
@@ -75,6 +75,25 @@ def test_the_blocks_go_on_top_once_and_come_off_cleanly(part):
 	assert json.loads(part.without_blocks(content)) == STOCK
 	assert part.without_blocks(json.dumps(STOCK)) is None
 	assert json.loads(part.with_blocks(None)) == list(part.blocks)
+
+
+def test_a_widget_the_page_shows_itself_is_not_shown_twice():
+	# The Home of ERPNext 16 lays out the stock value card itself: the app's block of the same card is left out.
+	part = home.PART
+	stock_card = block("ba3943fb2d", "number_card", 3, number_card_name="Total Stock Value")
+	ours_card = next(b for b in part.blocks if b["data"].get("number_card_name") == "Total Stock Value")
+	page = STOCK + [stock_card]
+	content = part.with_blocks(json.dumps(page))
+	assert json.loads(content) == [b for b in part.blocks if b != ours_card] + page
+	assert part.without_repeats(content) is None
+	assert json.loads(part.without_blocks(content)) == page
+	# a site installed before the rule has both; a block the site owner changed or the only one of a widget stays
+	both = list(part.blocks) + page
+	assert json.loads(part.without_repeats(json.dumps(both))) == json.loads(content)
+	changed = [{**b, "data": {**b["data"], "col": 6}} if b == ours_card else b for b in part.blocks]
+	assert part.without_repeats(json.dumps(changed + page)) is None
+	assert part.without_repeats(json.dumps(list(part.blocks) + STOCK)) is None
+	assert part.without_repeats(None) is None
 
 
 @parts

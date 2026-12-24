@@ -38,12 +38,17 @@ SALES_LIST_SETTINGS = (
 	Setting("Sales Invoice", "due_date", "in_standard_filter", "1", "Check"),
 )
 
+# Frappe 16 gives every column of a list the same width, which cuts the name of an item short. The width of the name
+# column is a property of its field; no column is hidden (the list scrolls sideways), and Frappe 15 does not read it.
+ITEM_LIST_SETTINGS = (Setting("Item", "item_name", "width", "240", "Data"),)
+
 # The Payment Entry list shows the accounts the money moves between and filters by the cheque or reference number.
 LIST_SETTINGS = (
 	Setting("Payment Entry", "paid_from", "in_list_view", "1", "Check"),
 	Setting("Payment Entry", "paid_to", "in_list_view", "1", "Check"),
 	Setting("Payment Entry", "reference_no", "in_standard_filter", "1", "Check"),
 	*SALES_LIST_SETTINGS,
+	*ITEM_LIST_SETTINGS,
 )
 
 

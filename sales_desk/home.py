@@ -3,7 +3,8 @@ daily actions, the key figures of the default company, the documents that need a
 blocks of the page stay below it.
 
 Two of the figures are the app's Selling cards under another label; the stock value card and the monthly chart are
-ERPNext's own records. Each counter is the filter of the list it opens.
+ERPNext's own records. The Home of ERPNext 16 shows the stock value card itself, so there the app does not show it a
+second time. Each counter is the filter of the list it opens.
 """
 
 from sales_desk.workspace import Part, block, counter, header, shortcut
