@@ -6,3 +6,5 @@ sales_desk.patches.add_sales_list_filters
 sales_desk.patches.move_home_to_selling
 sales_desk.patches.update_home_part
 sales_desk.patches.fit_frappe_16_desk
+sales_desk.patches.open_home_after_login
+sales_desk.patches.drop_home_repeats

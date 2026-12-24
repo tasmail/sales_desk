@@ -50,6 +50,20 @@ def item_list_settings(frappe_version):
 	return ITEM_LIST_SETTINGS if int(frappe_version.split(".")[0]) >= ITEM_LIST_SINCE else ()
 
 
+# After the login Frappe 16 opens a page with the icons of the installed apps. Its own setting "Default App" of System
+# Settings opens an app instead, and ERPNext opens its Home page. Set only where the site has no default app, and
+# only from Frappe 16 on: a site on Frappe 15 opens what it opened before.
+DEFAULT_APP = "erpnext"
+DEFAULT_APP_SINCE = 16
+
+
+def default_app(frappe_version, current):
+	"""The default app to set on this version of Frappe for a site whose setting is `current`, or None to leave it."""
+	if current or int(frappe_version.split(".")[0]) < DEFAULT_APP_SINCE:
+		return None
+	return DEFAULT_APP
+
+
 # The Payment Entry list shows the accounts the money moves between and filters by the cheque or reference number.
 LIST_SETTINGS = (
 	Setting("Payment Entry", "paid_from", "in_list_view", "1", "Check"),

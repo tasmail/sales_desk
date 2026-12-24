@@ -3,6 +3,7 @@ from sales_desk.settings import (
 	LIST_SETTINGS,
 	PRINT_FORMATS,
 	Setting,
+	default_app,
 	item_list_settings,
 	missing,
 	wanted,
@@ -70,3 +71,12 @@ def test_the_sales_lists_filter_by_status_and_dates():
 		("Sales Invoice", "posting_date"),
 		("Sales Invoice", "due_date"),
 	}
+
+
+def test_erpnext_opens_after_the_login_on_frappe_16_where_the_site_chose_no_app():
+	assert default_app(V16, None) == default_app(V16, "") == default_app("17.0.0-dev", None) == "erpnext"
+	assert default_app(V16, "hrms") is None  # the choice of the site stays
+
+
+def test_a_site_on_frappe_15_keeps_what_opens_after_the_login():
+	assert default_app(V15, None) is None

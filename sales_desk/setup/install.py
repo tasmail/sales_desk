@@ -1,8 +1,8 @@
 """Install, migrate and uninstall steps: the app's parts of the stock Selling and Home workspaces and the standard
 settings.
 
-The settings are applied once, on install: a later `bench migrate` does not re-apply them, so a site owner's "Reset to
-Defaults" in Customize Form stays. The app's rows and blocks on the stock workspaces (see `sales_desk.workspace`) are
+The settings, and the default app of Frappe 16 that opens Home after the login, are applied once, on install: a later
+`bench migrate` does not re-apply them, so a site owner's "Reset to Defaults" in Customize Form stays. The app's rows and blocks on the stock workspaces (see `sales_desk.workspace`) are
 added on install and after every migrate, because an ERPNext upgrade may replace a workspace; the same migrate brings
 a part the app has newly added to a site that installed the app before it. The app's number cards and chart are
 standard files of the module "Sales Desk": `bench migrate` syncs them, and the uninstall removes them together with
@@ -15,7 +15,7 @@ from pathlib import Path
 import frappe
 
 from sales_desk import home, selling
-from sales_desk.settings import MODULE, missing, wanted
+from sales_desk.settings import MODULE, default_app, missing, wanted
 from sales_desk.workspace import missing_rows, row_filters
 
 PARTS = (selling.PART, home.PART)
@@ -24,6 +24,7 @@ PARTS = (selling.PART, home.PART)
 def after_install():
 	extend_stock_workspaces()
 	apply_settings()
+	apply_default_app()
 
 
 def after_migrate():
@@ -71,7 +72,8 @@ def extend_stock_workspace(part):
 
 
 def shrink_stock_workspace(part):
-	"""Remove from the stock workspace only the rows and blocks the app adds."""
+	"""Remove from the stock workspace only the rows and blocks the app adds, and lay out again the stock blocks it
+	replaced."""
 	if not frappe.db.exists("Workspace", part.workspace):
 		return
 	for fieldname, (doctype, rows, key) in part.tables.items():
@@ -88,20 +90,24 @@ def shrink_stock_workspace(part):
 					**row_filters(row, key),
 				},
 			)
-	content = part.without_blocks(frappe.db.get_value("Workspace", part.workspace, "content"))
-	if content:
-		frappe.db.set_value("Workspace", part.workspace, "content", content, update_modified=False)
+	content = frappe.db.get_value("Workspace", part.workspace, "content")
+	content = part.without_blocks(content) or content
+	content = part.with_replaced(content, shipped(part.workspace).get("content")) or content
+	frappe.db.set_value("Workspace", part.workspace, "content", content, update_modified=False)
 	clear_workspace_cache(part.workspace)
 
 
 def stock_keys(workspace, fieldname, key):
 	"""The identifying values of the rows the workspace has in the file its own app ships."""
+	return {row.get(key) for row in shipped(workspace).get(fieldname) or []}
+
+
+def shipped(workspace):
+	"""The workspace as the file of its own app has it ({} when there is no file)."""
 	slug = frappe.scrub(workspace)
 	module = frappe.db.get_value("Workspace", workspace, "module")
 	path = Path(frappe.get_module_path(module), "workspace", slug, f"{slug}.json")
-	if not path.exists():
-		return set()
-	return {row.get(key) for row in json.loads(path.read_text(encoding="utf-8")).get(fieldname) or []}
+	return json.loads(path.read_text(encoding="utf-8")) if path.exists() else {}
 
 
 def child_rows(workspace, doctype, fieldname, fields):
@@ -146,3 +152,10 @@ def apply_settings(settings=None):
 			}
 		).insert(ignore_permissions=True)
 		frappe.clear_cache(doctype=setting.doctype)
+
+
+def apply_default_app():
+	"""Make ERPNext the app that opens after the login (its Home page) on Frappe 16, where the site has chosen none."""
+	app = default_app(frappe.__version__, frappe.db.get_single_value("System Settings", "default_app"))
+	if app:
+		frappe.db.set_single_value("System Settings", "default_app", app)

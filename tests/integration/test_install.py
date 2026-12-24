@@ -3,7 +3,13 @@ import json
 import frappe
 import pytest
 
-from sales_desk.patches import add_sales_list_filters, fit_frappe_16_desk, move_home_to_selling
+from sales_desk.patches import (
+	add_sales_list_filters,
+	drop_home_repeats,
+	fit_frappe_16_desk,
+	move_home_to_selling,
+	open_home_after_login,
+)
 from sales_desk.selling import PART as SELLING
 from sales_desk.selling import WORKSPACE
 from sales_desk.settings import LIST_SETTINGS, MODULE, SALES_LIST_SETTINGS, item_list_settings, wanted
@@ -121,6 +127,22 @@ def test_the_uninstall_step_leaves_exactly_the_stock_workspaces():
 	for part in PARTS:
 		assert_the_apps_part_is_on_top_once(part)
 		assert_stock_intact(part)
+
+
+def test_the_patch_takes_the_repeated_stock_blocks_off_an_earlier_home_but_not_a_changed_one():
+	# an earlier site has the app's part and the whole stock page; the owner made one of the repeated cards wider
+	part = PARTS[1]
+	replaced = [block for block, _ours in part.replaced if block in json.loads(shipped(part)["content"])]
+	assert len(replaced) == (len(part.replaced) if int(frappe.__version__.split(".")[0]) >= 16 else 0)
+	stock = json.loads(shipped(part)["content"])
+	wider = [{**b, "data": {**b["data"], "col": 6}} if b in replaced[:1] else b for b in stock]
+	content = json.dumps([*apps_blocks(part), *wider])
+	frappe.db.set_value("Workspace", part.workspace, "content", content, update_modified=False)
+	drop_home_repeats.execute()
+	expected = [*apps_blocks(part), *(b for b in wider if b not in replaced[1:])]
+	assert json.loads(frappe.db.get_value("Workspace", part.workspace, "content")) == expected
+	drop_home_repeats.execute()
+	assert json.loads(frappe.db.get_value("Workspace", part.workspace, "content")) == expected
 
 
 def test_a_site_owners_row_and_block_stay_with_the_uninstall_step():
@@ -281,6 +303,7 @@ def test_the_patch_brings_an_earlier_site_to_the_frappe_16_desk():
 	before = frappe.db.get_value("Workspace", home.workspace, "modified")
 	fit_frappe_16_desk.execute()
 	fit_frappe_16_desk.execute()  # idempotent
+	drop_home_repeats.execute()  # the next patch of such a site
 	# only from Frappe 16 on: the Report View of Frappe 15 reads the width, so Frappe 15 gets none
 	assert [s.fieldname for s in item_list_settings(frappe.__version__)] == frappe.get_all(
 		"Property Setter", filters={"module": MODULE, "doc_type": "Item"}, pluck="field_name"
@@ -301,3 +324,32 @@ def test_the_patch_keeps_the_width_the_site_set_itself():
 	assert not ours("Item", "width")
 	frappe.clear_cache(doctype="Item")
 	assert frappe.get_meta("Item").get_field("item_name").width == "120"
+
+
+def default_app():
+	return frappe.db.get_single_value("System Settings", "default_app") or None
+
+
+def test_erpnext_is_the_app_that_opens_after_the_login_from_frappe_16_on():
+	# set on install; only from Frappe 16 on: a site on Frappe 15 opens what it opened before
+	on_16 = int(frappe.__version__.split(".")[0]) >= 16
+	assert default_app() == ("erpnext" if on_16 else None)
+	frappe.db.set_single_value("System Settings", "default_app", "")
+	open_home_after_login.execute()
+	open_home_after_login.execute()  # idempotent
+	assert default_app() == ("erpnext" if on_16 else None)
+	if on_16:
+		from frappe.apps import get_default_path
+
+		frappe.clear_cache()
+		frappe.local.system_settings = None  # the copy this process read before the change
+		assert get_default_path() == "/desk/home"  # the Home page of ERPNext
+
+
+def test_the_default_app_the_site_chose_stays_and_a_migrate_does_not_bring_ours_back():
+	frappe.db.set_single_value("System Settings", "default_app", "frappe")
+	open_home_after_login.execute()
+	assert default_app() == "frappe"
+	frappe.db.set_single_value("System Settings", "default_app", "")
+	install.after_migrate()
+	assert default_app() is None

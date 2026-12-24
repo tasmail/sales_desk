@@ -35,8 +35,10 @@ branch = true
 omit = [
 	"sales_desk/api.py",
 	"sales_desk/hooks.py",
+	"sales_desk/patches/drop_home_repeats.py",
 	"sales_desk/patches/fit_frappe_16_desk.py",
 	"sales_desk/patches/move_home_to_selling.py",
+	"sales_desk/patches/open_home_after_login.py",
 	"sales_desk/patches/update_home_part.py",
 	"sales_desk/setup/install.py",
 ]
