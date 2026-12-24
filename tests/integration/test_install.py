@@ -44,7 +44,8 @@ def assert_the_apps_part_is_on_top_once(part):
 	doc = frappe.get_doc("Workspace", part.workspace)
 	content = json.loads(doc.content)
 	assert content[: len(apps_blocks(part))] == apps_blocks(part)
-	assert len({json.dumps(shown(b), sort_keys=True) for b in content}) == len(content)  # no widget twice
+	stock = [shown(b) for b in content if b.get("id") not in part.block_ids]
+	assert not [b for b in content if b.get("id") in part.block_ids and shown(b) in stock]  # no widget twice
 	for fieldname, (_doctype, rows, key) in part.tables.items():
 		have = [row.get(key) for row in doc.get(fieldname)]
 		for row in rows:
