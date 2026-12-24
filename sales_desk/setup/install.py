@@ -72,7 +72,8 @@ def extend_stock_workspace(part):
 
 
 def shrink_stock_workspace(part):
-	"""Remove from the stock workspace only the rows and blocks the app adds."""
+	"""Remove from the stock workspace only the rows and blocks the app adds, and lay out again the stock blocks it
+	replaced."""
 	if not frappe.db.exists("Workspace", part.workspace):
 		return
 	for fieldname, (doctype, rows, key) in part.tables.items():
@@ -89,20 +90,24 @@ def shrink_stock_workspace(part):
 					**row_filters(row, key),
 				},
 			)
-	content = part.without_blocks(frappe.db.get_value("Workspace", part.workspace, "content"))
-	if content:
-		frappe.db.set_value("Workspace", part.workspace, "content", content, update_modified=False)
+	content = frappe.db.get_value("Workspace", part.workspace, "content")
+	content = part.without_blocks(content) or content
+	content = part.with_replaced(content, shipped(part.workspace).get("content")) or content
+	frappe.db.set_value("Workspace", part.workspace, "content", content, update_modified=False)
 	clear_workspace_cache(part.workspace)
 
 
 def stock_keys(workspace, fieldname, key):
 	"""The identifying values of the rows the workspace has in the file its own app ships."""
+	return {row.get(key) for row in shipped(workspace).get(fieldname) or []}
+
+
+def shipped(workspace):
+	"""The workspace as the file of its own app has it ({} when there is no file)."""
 	slug = frappe.scrub(workspace)
 	module = frappe.db.get_value("Workspace", workspace, "module")
 	path = Path(frappe.get_module_path(module), "workspace", slug, f"{slug}.json")
-	if not path.exists():
-		return set()
-	return {row.get(key) for row in json.loads(path.read_text(encoding="utf-8")).get(fieldname) or []}
+	return json.loads(path.read_text(encoding="utf-8")) if path.exists() else {}
 
 
 def child_rows(workspace, doctype, fieldname, fields):

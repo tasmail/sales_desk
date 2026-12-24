@@ -51,3 +51,14 @@ def test_erpnext_opens_after_the_login_from_frappe_16_on():
 	# the patch of this change, on a site that had the previous version; a site on Frappe 15 is not changed
 	expected = "erpnext" if int(frappe.__version__.split(".")[0]) >= 16 else None
 	assert (frappe.db.get_single_value("System Settings", "default_app") or None) == expected
+
+
+def test_the_home_has_no_stock_block_the_part_replaces_and_keeps_its_widget_rows():
+	# ERPNext 15 ships none of these blocks: there the page is as before
+	home = frappe.get_doc("Workspace", HOME.workspace)
+	replaced = [block for block, _ours in HOME.replaced]
+	assert not [b for b in json.loads(home.content) if b in replaced]
+	stock = shipped(HOME)
+	assert [
+		row.label for row in home.number_cards if row.label in {r["label"] for r in stock["number_cards"]}
+	] == [r["label"] for r in stock["number_cards"]]

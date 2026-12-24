@@ -5,7 +5,10 @@ install and after every migrate (an ERPNext upgrade that ships a new version of 
 The app's set is added, at the top of the page, only when the page has none of its blocks (a fresh install, or a
 record ERPNext has just replaced); a page that has any of them is left alone, so a site owner who removes or changes
 some of the app's blocks keeps that. A widget the page shows itself is not shown a second time by the app (the Home of
-ERPNext 16 has the stock value card). Nothing of the stock or the site owner's content is changed or removed. The
+ERPNext 16 has the stock value card). A part may also name stock blocks that it replaces (the Home of ERPNext 16
+repeats some of the app's figures and buttons): such a block leaves the page layout only while it is exactly as
+shipped and the app's block that repeats it is on the page, its widget row stays in the workspace, and the uninstall
+lays it out again. Nothing else of the stock content and nothing of the site owner's is changed or removed. The
 uninstall removes only what a part lists.
 """
 
@@ -58,6 +61,7 @@ class Part:
 	number_cards: tuple
 	charts: tuple
 	blocks: tuple
+	replaced: tuple = ()  # (stock block as shipped, id of the app's block that repeats it or None), see `home`
 
 	@property
 	def tables(self):
@@ -78,7 +82,32 @@ class Part:
 		if self.block_ids & {b.get("id") for b in blocks}:
 			return None
 		page = json.dumps(list(self.blocks) + blocks)
-		return self.without_repeats(page) or page
+		page = self.without_repeats(page) or page
+		return self.without_replaced(page) or page
+
+	def without_replaced(self, content):
+		"""The page content without the stock blocks the part replaces: only those left as shipped, and only while
+		the app's block that repeats them is on the page; None when it has none of them."""
+		page = json.loads(content or "[]")
+		ids = {b.get("id") for b in page}
+		gone = [stock for stock, ours in self.replaced if ours is None or ours in ids]
+		kept = [b for b in page if b not in gone]
+		return json.dumps(kept) if len(kept) != len(page) else None
+
+	def with_replaced(self, content, shipped):
+		"""The page content with the replaced stock blocks it lacks back where the `shipped` content has them (after
+		the nearest shipped block before them that the page still has); None when nothing is to put back."""
+		page = json.loads(content or "[]")
+		ids = [b.get("id") for b in page]
+		order = [b.get("id") for b in json.loads(shipped or "[]")]
+		for stock, _ours in self.replaced:
+			if stock["id"] in ids or stock["id"] not in order:
+				continue
+			before = [i for i in order[: order.index(stock["id"])] if i in ids]
+			at = ids.index(before[-1]) + 1 if before else 0
+			page.insert(at, stock)
+			ids.insert(at, stock["id"])
+		return json.dumps(page) if len(page) != len(json.loads(content or "[]")) else None
 
 	def without_repeats(self, content):
 		"""The page content without the app's blocks, left as listed, that show a widget another block of the page

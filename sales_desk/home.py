@@ -5,6 +5,11 @@ blocks of the page stay below it.
 Two of the figures are the app's Selling cards under another label; the stock value card and the monthly chart are
 ERPNext's own records. The Home of ERPNext 16 shows the stock value card itself, so there the app does not show it a
 second time. Each counter is the filter of the list it opens.
+
+The Home of ERPNext 16 also lays out blocks that repeat the app's part, and three cards for the system administrator
+(`REPLACED`). They leave the layout of the page; each stays where it belongs: the two create buttons on the Selling
+page and in the Invoicing menu, the two order cards on the Selling and Buying pages, the system cards on the Users and
+System pages. Every other stock block stays: it shows what the app's part does not.
 """
 
 from sales_desk.workspace import Part, block, counter, header, shortcut
@@ -75,4 +80,15 @@ BLOCKS = (
 	*(block(f"sd-home-chart-{i}", "chart", 12, chart_name=c["label"]) for i, c in enumerate(CHARTS)),
 )
 
-PART = Part(WORKSPACE, SHORTCUTS, NUMBER_CARDS, CHARTS, BLOCKS)
+# A stock block of the ERPNext 16 Home, exactly as shipped, and the app's block that shows the same (None: a system card)
+REPLACED = (
+	(block("fac009a082", "shortcut", 4, shortcut_name="New Sales Invoice"), "sd-home-new-1"),
+	(block("4638988c49", "shortcut", 4, shortcut_name="New Payment Entry"), "sd-home-new-2"),
+	(block("9a06eaa371", "number_card", 3, number_card_name="Orders to Deliver"), "sd-home-list-3"),
+	(block("9e1ca01561", "number_card", 3, number_card_name="Purchases to Receive"), "sd-home-list-4"),
+	(block("41747c2d40", "number_card", 4, number_card_name="Users"), None),
+	(block("f28c9b0a3b", "number_card", 4, number_card_name="Error Logs"), None),
+	(block("efa30716f3", "number_card", 4, number_card_name="Failed Scheduled Jobs"), None),
+)
+
+PART = Part(WORKSPACE, SHORTCUTS, NUMBER_CARDS, CHARTS, BLOCKS, REPLACED)

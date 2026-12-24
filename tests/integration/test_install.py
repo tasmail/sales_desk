@@ -5,6 +5,7 @@ import pytest
 
 from sales_desk.patches import (
 	add_sales_list_filters,
+	drop_home_repeats,
 	fit_frappe_16_desk,
 	move_home_to_selling,
 	open_home_after_login,
@@ -126,6 +127,22 @@ def test_the_uninstall_step_leaves_exactly_the_stock_workspaces():
 	for part in PARTS:
 		assert_the_apps_part_is_on_top_once(part)
 		assert_stock_intact(part)
+
+
+def test_the_patch_takes_the_repeated_stock_blocks_off_an_earlier_home_but_not_a_changed_one():
+	# an earlier site has the app's part and the whole stock page; the owner made one of the repeated cards wider
+	part = PARTS[1]
+	replaced = [block for block, _ours in part.replaced if block in json.loads(shipped(part)["content"])]
+	assert len(replaced) == (len(part.replaced) if int(frappe.__version__.split(".")[0]) >= 16 else 0)
+	stock = json.loads(shipped(part)["content"])
+	wider = [{**b, "data": {**b["data"], "col": 6}} if b in replaced[:1] else b for b in stock]
+	content = json.dumps([*apps_blocks(part), *wider])
+	frappe.db.set_value("Workspace", part.workspace, "content", content, update_modified=False)
+	drop_home_repeats.execute()
+	expected = [*apps_blocks(part), *(b for b in wider if b not in replaced[1:])]
+	assert json.loads(frappe.db.get_value("Workspace", part.workspace, "content")) == expected
+	drop_home_repeats.execute()
+	assert json.loads(frappe.db.get_value("Workspace", part.workspace, "content")) == expected
 
 
 def test_a_site_owners_row_and_block_stay_with_the_uninstall_step():

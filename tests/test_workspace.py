@@ -96,6 +96,37 @@ def test_a_widget_the_page_shows_itself_is_not_shown_twice():
 	assert part.without_repeats(None) is None
 
 
+def test_the_home_of_erpnext_16_loses_what_repeats_the_part_and_the_system_cards_and_gets_them_back():
+	part = home.PART
+	replaced = [stock for stock, _ours in part.replaced]
+	by_id = {b["id"]: b for b in part.blocks}
+	# each replaced button and card has the app's block that shows the same; the system cards have none
+	same = {"New Sales Invoice": "New Invoice", "New Payment Entry": "Receive Payment"}
+	same |= {"Orders to Deliver": "Customer orders", "Purchases to Receive": "Orders to suppliers"}
+	for stock, ours in part.replaced:
+		name = stock["data"].get("shortcut_name") or stock["data"]["number_card_name"]
+		assert (by_id[ours]["data"]["shortcut_name"] if ours else None) == same.get(name), name
+	assert {s["data"]["number_card_name"] for s, ours in part.replaced if not ours} == {
+		"Users",
+		"Error Logs",
+		"Failed Scheduled Jobs",
+	}
+	kept = block("797d6b3896", "chart", 6, chart_name="Profit and Loss")
+	shipped = [replaced[0], STOCK[0], replaced[1], kept, *replaced[2:]]
+	content = part.with_blocks(json.dumps(shipped))
+	assert json.loads(content) == [*part.blocks, STOCK[0], kept]
+	assert part.without_replaced(content) is None  # a second run changes nothing
+	assert json.loads(part.with_replaced(part.without_blocks(content), json.dumps(shipped))) == shipped
+	assert part.with_replaced(json.dumps(shipped), json.dumps(shipped)) is None
+	assert part.with_replaced(json.dumps(STOCK), json.dumps(STOCK)) is None  # ERPNext 15 ships none of them
+	# a block the site owner changed stays, and so does one whose counterpart the owner took off the page
+	wider = {**replaced[0], "data": {**replaced[0]["data"], "col": 6}}
+	no_button = [b for b in part.blocks if b["id"] != "sd-home-new-2"]
+	page = [*no_button, wider, replaced[1], replaced[4]]
+	assert json.loads(part.without_replaced(json.dumps(page))) == [*no_button, wider, replaced[1]]
+	assert selling.PART.without_replaced(json.dumps(shipped)) is None
+
+
 @parts
 def test_a_page_with_some_of_the_blocks_is_left_alone(part):
 	# The site owner removed or moved some of the app's blocks: that choice stays.

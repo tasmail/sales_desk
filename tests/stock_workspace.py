@@ -33,13 +33,16 @@ def is_ours(part, fieldname, row):
 
 
 def assert_stock_intact(part, exact=False):
-	"""Every stock block (in its order) and every stock row (in its order and with the same values) is on the site;
-	with `exact`, nothing else is."""
+	"""Every stock block (in its order) but those the part replaces, and every stock row (in its order and with the
+	same values) is on the site; with `exact`, the replaced blocks are there too and nothing else is."""
 	stock, site = shipped(part), frappe.get_doc("Workspace", part.workspace)
 	blocks = json.loads(site.content)
 	if exact:
 		assert not part.block_ids & {b.get("id") for b in blocks}
-	assert [b for b in blocks if b.get("id") not in part.block_ids] == json.loads(stock["content"])
+	replaced = [] if exact else [block for block, _ours in part.replaced]
+	assert [b for b in blocks if b.get("id") not in part.block_ids] == [
+		b for b in json.loads(stock["content"]) if b not in replaced
+	]
 	for fieldname, rows in stock.items():
 		# only the tables of the Workspace DocType: the file of ERPNext 16 also carries a list that is not one (`sidebar_items`)
 		if not isinstance(rows, list) or not site.meta.get_field(fieldname):
