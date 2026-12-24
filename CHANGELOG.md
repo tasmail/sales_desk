@@ -3,7 +3,7 @@
 ## Unreleased
 
 - Frappe 16 Desk: the Item list gets a wider name column, so item names are not cut short (no column is hidden; a
-  width the site set itself stays), and the Home page shows the stock value card once, the standard one of ERPNext 16.
+  width the site set itself stays; a site on Frappe 15 is not changed), and the Home page shows the stock value card once, the standard one of ERPNext 16.
 
 - A working start on top of the standard Home page, which keeps all its own content: create buttons, the key figures
   of sales, money, purchases and stock, counters of what needs attention and a monthly sales chart. A site that has

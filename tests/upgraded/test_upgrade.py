@@ -40,6 +40,8 @@ def test_the_home_part_is_the_current_one():
 	assert update_home_part.OLD_BLOCKS[0]["id"] not in {b.get("id") for b in json.loads(home.content)}
 
 
-def test_the_item_list_has_the_wider_name_column():
+def test_the_item_list_has_the_wider_name_column_from_frappe_16_on():
 	frappe.clear_cache(doctype="Item")
-	assert frappe.get_meta("Item").get_field("item_name").width == "240"
+	# from Frappe 16 on only: a site on Frappe 15 keeps its Item field as it is
+	expected = "240" if int(frappe.__version__.split(".")[0]) >= 16 else None
+	assert (frappe.get_meta("Item").get_field("item_name").width or None) == expected

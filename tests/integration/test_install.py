@@ -6,7 +6,7 @@ import pytest
 from sales_desk.patches import add_sales_list_filters, fit_frappe_16_desk, move_home_to_selling
 from sales_desk.selling import PART as SELLING
 from sales_desk.selling import WORKSPACE
-from sales_desk.settings import ITEM_LIST_SETTINGS, LIST_SETTINGS, MODULE, SALES_LIST_SETTINGS, wanted
+from sales_desk.settings import LIST_SETTINGS, MODULE, SALES_LIST_SETTINGS, item_list_settings, wanted
 from sales_desk.setup import install
 from sales_desk.setup.install import PARTS
 from sales_desk.workspace import shown
@@ -179,8 +179,14 @@ def test_the_patch_keeps_the_sites_own_roles_on_the_stock_workspace():
 	assert_the_apps_part_is_on_top_once(SELLING)
 
 
+def test_the_install_leaves_the_item_list_of_frappe_15_alone():
+	frappe.db.delete("Property Setter", {"module": MODULE, "doc_type": "Item"})
+	install.apply_settings()
+	assert bool(ours("Item", "width")) == (int(frappe.__version__.split(".")[0]) >= 16)
+
+
 def test_the_list_settings_are_applied():
-	for setting in LIST_SETTINGS:
+	for setting in (*LIST_SETTINGS, *item_list_settings(frappe.__version__)):
 		value = frappe.get_meta(setting.doctype).get_field(setting.fieldname).get(setting.property)
 		assert str(value) == setting.value
 		assert ours(setting.doctype, setting.property)
@@ -236,7 +242,9 @@ def test_the_print_formats_become_the_default_only_where_the_site_has_none(print
 	# The settings of a site that has `ua_documents`. The list of installed apps is not replaced: Frappe 16 loads the
 	# hooks of every app in it.
 	enabled = set(frappe.get_all("Print Format", filters={"disabled": 0}, pluck="name"))
-	install.apply_settings(wanted([*frappe.get_installed_apps(), "ua_documents"], enabled))
+	install.apply_settings(
+		wanted([*frappe.get_installed_apps(), "ua_documents"], enabled, frappe.__version__)
+	)
 	for doctype in ("Sales Invoice", "Sales Order", "Delivery Note"):
 		frappe.clear_cache(doctype=doctype)
 	assert frappe.get_meta("Sales Invoice").default_print_format == (had or "UA Payment Invoice")
@@ -273,9 +281,11 @@ def test_the_patch_brings_an_earlier_site_to_the_frappe_16_desk():
 	before = frappe.db.get_value("Workspace", home.workspace, "modified")
 	fit_frappe_16_desk.execute()
 	fit_frappe_16_desk.execute()  # idempotent
-	assert [s.fieldname for s in ITEM_LIST_SETTINGS] == frappe.get_all(
+	# only from Frappe 16 on: the Report View of Frappe 15 reads the width, so Frappe 15 gets none
+	assert [s.fieldname for s in item_list_settings(frappe.__version__)] == frappe.get_all(
 		"Property Setter", filters={"module": MODULE, "doc_type": "Item"}, pluck="field_name"
 	)
+	assert bool(ours("Item", "width")) == (int(frappe.__version__.split(".")[0]) >= 16)
 	assert_the_apps_part_is_on_top_once(home)
 	assert_stock_intact(home)
 	assert frappe.db.get_value("Workspace", home.workspace, "modified") == before
