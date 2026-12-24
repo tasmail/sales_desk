@@ -3,7 +3,12 @@ import json
 import frappe
 import pytest
 
-from sales_desk.patches import add_sales_list_filters, fit_frappe_16_desk, move_home_to_selling
+from sales_desk.patches import (
+	add_sales_list_filters,
+	fit_frappe_16_desk,
+	move_home_to_selling,
+	open_home_after_login,
+)
 from sales_desk.selling import PART as SELLING
 from sales_desk.selling import WORKSPACE
 from sales_desk.settings import LIST_SETTINGS, MODULE, SALES_LIST_SETTINGS, item_list_settings, wanted
@@ -301,3 +306,32 @@ def test_the_patch_keeps_the_width_the_site_set_itself():
 	assert not ours("Item", "width")
 	frappe.clear_cache(doctype="Item")
 	assert frappe.get_meta("Item").get_field("item_name").width == "120"
+
+
+def default_app():
+	return frappe.db.get_single_value("System Settings", "default_app") or None
+
+
+def test_erpnext_is_the_app_that_opens_after_the_login_from_frappe_16_on():
+	# set on install; only from Frappe 16 on: a site on Frappe 15 opens what it opened before
+	on_16 = int(frappe.__version__.split(".")[0]) >= 16
+	assert default_app() == ("erpnext" if on_16 else None)
+	frappe.db.set_single_value("System Settings", "default_app", "")
+	open_home_after_login.execute()
+	open_home_after_login.execute()  # idempotent
+	assert default_app() == ("erpnext" if on_16 else None)
+	if on_16:
+		from frappe.apps import get_default_path
+
+		frappe.clear_cache()
+		frappe.local.system_settings = None  # the copy this process read before the change
+		assert get_default_path() == "/desk/home"  # the Home page of ERPNext
+
+
+def test_the_default_app_the_site_chose_stays_and_a_migrate_does_not_bring_ours_back():
+	frappe.db.set_single_value("System Settings", "default_app", "frappe")
+	open_home_after_login.execute()
+	assert default_app() == "frappe"
+	frappe.db.set_single_value("System Settings", "default_app", "")
+	install.after_migrate()
+	assert default_app() is None

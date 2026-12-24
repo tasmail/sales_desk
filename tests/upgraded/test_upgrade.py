@@ -45,3 +45,9 @@ def test_the_item_list_has_the_wider_name_column_from_frappe_16_on():
 	# from Frappe 16 on only: a site on Frappe 15 keeps its Item field as it is
 	expected = "240" if int(frappe.__version__.split(".")[0]) >= 16 else None
 	assert (frappe.get_meta("Item").get_field("item_name").width or None) == expected
+
+
+def test_erpnext_opens_after_the_login_from_frappe_16_on():
+	# the patch of this change, on a site that had the previous version; a site on Frappe 15 is not changed
+	expected = "erpnext" if int(frappe.__version__.split(".")[0]) >= 16 else None
+	assert (frappe.db.get_single_value("System Settings", "default_app") or None) == expected

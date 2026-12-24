@@ -2,6 +2,11 @@
 
 ## Unreleased
 
+- Frappe 16 Desk: the Sales Order list shows the customer, the status, the delivery date and the total without
+  scrolling on a common screen (a width the user set by dragging a column stays; no column is hidden), and on a phone
+  its cards fit the screen, with the payment under the amount and the status. After the login ERPNext opens with its
+  Home page, where the site has chosen no default app (System Settings, "Default App"). A site on Frappe 15 is not
+  changed. Shorter Ukrainian labels on Home ("Нова закупівля", "Замовлення", "{} відвантажити"), so they are not cut.
 - Frappe 16 Desk: the Item list gets a wider name column, so item names are not cut short (no column is hidden; a
   width the site set itself stays; a site on Frappe 15 is not changed), and the Home page shows the stock value card once, the standard one of ERPNext 16.
 

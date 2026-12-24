@@ -1,8 +1,8 @@
 """Install, migrate and uninstall steps: the app's parts of the stock Selling and Home workspaces and the standard
 settings.
 
-The settings are applied once, on install: a later `bench migrate` does not re-apply them, so a site owner's "Reset to
-Defaults" in Customize Form stays. The app's rows and blocks on the stock workspaces (see `sales_desk.workspace`) are
+The settings, and the default app of Frappe 16 that opens Home after the login, are applied once, on install: a later
+`bench migrate` does not re-apply them, so a site owner's "Reset to Defaults" in Customize Form stays. The app's rows and blocks on the stock workspaces (see `sales_desk.workspace`) are
 added on install and after every migrate, because an ERPNext upgrade may replace a workspace; the same migrate brings
 a part the app has newly added to a site that installed the app before it. The app's number cards and chart are
 standard files of the module "Sales Desk": `bench migrate` syncs them, and the uninstall removes them together with
@@ -15,7 +15,7 @@ from pathlib import Path
 import frappe
 
 from sales_desk import home, selling
-from sales_desk.settings import MODULE, missing, wanted
+from sales_desk.settings import MODULE, default_app, missing, wanted
 from sales_desk.workspace import missing_rows, row_filters
 
 PARTS = (selling.PART, home.PART)
@@ -24,6 +24,7 @@ PARTS = (selling.PART, home.PART)
 def after_install():
 	extend_stock_workspaces()
 	apply_settings()
+	apply_default_app()
 
 
 def after_migrate():
@@ -146,3 +147,10 @@ def apply_settings(settings=None):
 			}
 		).insert(ignore_permissions=True)
 		frappe.clear_cache(doctype=setting.doctype)
+
+
+def apply_default_app():
+	"""Make ERPNext the app that opens after the login (its Home page) on Frappe 16, where the site has chosen none."""
+	app = default_app(frappe.__version__, frappe.db.get_single_value("System Settings", "default_app"))
+	if app:
+		frappe.db.set_single_value("System Settings", "default_app", app)
