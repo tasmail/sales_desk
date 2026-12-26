@@ -22,7 +22,9 @@ STOCK = [
 	{"id": "x7pLl-spS4", "type": "shortcut", "data": {"shortcut_name": "Item", "col": 3}},
 ]
 # Labels of stock ERPNext records and pages, which ERPNext translates itself.
+# Texts Frappe or ERPNext translate: our file must not give them another value (tests/integration/test_translations.py).
 STOCK_LABELS = {"Total Stock Value"}
+STOCK_LABELS |= {"New Invoice", "Quotations", "Create", "Lists", "Orders", "Invoices", "Customers", "Goods"}
 SUBMITTED = ["docstatus", "=", 1]
 THIS_MONTH = ["posting_date", "Timespan", "this month"]
 
@@ -196,6 +198,7 @@ def test_every_text_is_translated(part):
 	texts = [s["label"] for s in part.shortcuts] + [s["format"] for s in part.shortcuts if s.get("format")]
 	texts += [c["label"] for c in part.number_cards + part.charts] + headers
 	assert set(texts) - STOCK_LABELS <= translated
+	assert not translated & STOCK_LABELS
 
 
 @parts
